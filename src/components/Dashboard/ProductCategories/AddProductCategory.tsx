@@ -22,6 +22,7 @@ import { useState } from "react";
 import { useForm, } from "react-hook-form";
 import { toast } from "sonner";
 import z from "zod";
+import { ClassificationChoice } from "./CategoryClassification";
 
 
 type FormData = z.infer<typeof productCategoryValidation>;
@@ -38,7 +39,7 @@ export default function AddProductCategory() {
             },
             isActive: true,
             currentLang: lang
-        },
+        } as Partial<FormData>,
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -58,7 +59,8 @@ export default function AddProductCategory() {
 
         const categoryData = {
             name: translated?.name,
-            isActive: data.isActive
+            isActive: data.isActive,
+            classification: data.classification,
         }
 
         const result = await addProductCategoryReq(categoryData);
@@ -190,6 +192,18 @@ export default function AddProductCategory() {
                                 </FormItem>
                             )}
                         />}
+
+                        <FormField
+                            control={form.control}
+                            name="classification"
+                            render={({ field, fieldState }) => (
+                                <ClassificationChoice
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    error={!!fieldState.error}
+                                />
+                            )}
+                        />
 
                         <div>
                             <div className="flex items-center mb-3 text-sm font-medium text-gray-700">

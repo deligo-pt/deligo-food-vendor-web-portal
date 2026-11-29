@@ -10,6 +10,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, ArrowLeftCircle, Calendar, CheckCircle2, Globe, Hash, Tag, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { ClassificationBadge, ClassificationInfo } from "./CategoryClassification";
 
 interface IProps {
     category: TProductCategory;
@@ -130,6 +131,13 @@ const CategoryDetails = ({ category }: IProps) => {
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="p-6 space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                                <span className="inline-flex items-center gap-1 text-sm font-medium text-slate-600">
+                                    {t("category_type")}
+                                    <ClassificationInfo align="right" />
+                                </span>
+                                <ClassificationBadge value={category.classification} />
+                            </div>
                             <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                                 <span className="text-sm font-medium text-slate-600">
                                     {t("active_status") || "Active Status"}

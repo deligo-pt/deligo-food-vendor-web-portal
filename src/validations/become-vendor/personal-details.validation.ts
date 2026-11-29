@@ -1,6 +1,4 @@
-import parsePhoneNumberFromString, {
-  isValidPhoneNumber,
-} from "libphonenumber-js";
+import { isAllowedVendorPhone, normalizePtPhone } from "@/src/utils/ptPhone";
 import { z } from "zod";
 
 export const personalDetailsValidation = z
@@ -19,30 +17,12 @@ export const personalDetailsValidation = z
 
     email: z.email("Invalid email address").nonempty("Email is required"),
 
-    prefixPhoneNumber: z.string(),
-
+    // The 9 digits after +351 (shown beside the box). Vendors and branches may
+    // use a PT mobile (91/92/93/96) or a PT landline (21–29); any other
+    // country used to be accepted here and was then refused by the API.
     phoneNumber: z
       .string()
-      .nonempty("Phone number is required")
-      .nonempty("Phone number is required"),
+      .nonempty("phone_required")
+      .refine((value) => isAllowedVendorPhone(value), { message: "phone_invalid_pt" }),
   })
-  .refine(
-    (data) => {
-      const full = data.prefixPhoneNumber + data.phoneNumber;
-      const result = isValidPhoneNumber(full);
-
-      return result;
-    },
-    {
-      message: "Invalid phone number for the selected country",
-      path: ["phoneNumber"],
-    }
-  )
-  .transform((data) => {
-    const full = data.prefixPhoneNumber + data.phoneNumber;
-    const phone = parsePhoneNumberFromString(full);
-    return {
-      ...data,
-      phoneNumber: `+${phone?.countryCallingCode}${phone?.nationalNumber}`,
-    };
-  });
+  .transform((data) => ({ ...data, phoneNumber: normalizePtPhone(data.phoneNumber) }));

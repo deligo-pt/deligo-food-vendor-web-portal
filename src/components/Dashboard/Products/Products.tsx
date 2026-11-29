@@ -839,15 +839,15 @@ export default function Products({
         })}
       </div>
 
-        {/* Search + sort, with Select after them (hidden entirely when
-            there is nowhere to copy to). */}
+        {/* Search + sort, with Select after them. Select is for deleting too,
+            so it shows even without a branch to copy to. */}
         <div className="min-w-0 basis-full sm:basis-80 sm:flex-1">
           <AllFilters
             compact
             sortOptions={sortOptions}
             filterOptions={businessTypeSlug !== "restaurant" ? stockFilterOptions : undefined}
             trailing={
-              copyTargets.length > 0 && catalogue.total > 0 ? (
+              catalogue.total > 0 ? (
               <button
                 type="button"
                 onClick={() => {
@@ -906,7 +906,7 @@ export default function Products({
               </span>
             ) : (
               <span className="text-muted-foreground">
-                {t("select_items_to_copy_or_delete")}
+                {t(copyTargets.length > 0 ? "select_items_to_copy_or_delete" : "select_items_to_delete")}
               </span>
             )}
           </div>
@@ -953,17 +953,20 @@ export default function Products({
               {t("delete_selected")}
             </button>
 
-            <button
-              type="button"
-              // Not while "all except…" is loading: the copy would still go
-              // out as "all products", unticked cards included.
-              disabled={selectionCount === 0 || leavingAll !== null}
-              onClick={() => setIsCopyOpen(true)}
-              className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-[#DC3173] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#c71d62] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <SquaresSubtract className="h-4 w-4" />
-              {t("copy_to_branch")}
-            </button>
+            {/* Only when there is an approved branch to copy to. */}
+            {copyTargets.length > 0 && (
+              <button
+                type="button"
+                // Not while "all except…" is loading: the copy would still go
+                // out as "all products", unticked cards included.
+                disabled={selectionCount === 0 || leavingAll !== null}
+                onClick={() => setIsCopyOpen(true)}
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-[#DC3173] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#c71d62] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <SquaresSubtract className="h-4 w-4" />
+                {t("copy_to_branch")}
+              </button>
+            )}
           </div>
         </div>
       )}

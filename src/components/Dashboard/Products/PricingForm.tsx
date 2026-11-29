@@ -19,6 +19,9 @@ import { TTax } from "@/src/types/tax.type";
 import { motion } from "framer-motion";
 import { VatRateInfoIcon } from "./VatRatesInfo";
 import PriceInput from "@/src/components/PriceInput/PriceInput";
+import { useWatch } from "react-hook-form";
+import { CupSoda, UtensilsCrossed } from "lucide-react";
+import { KIND_SETTINGS, type TProductKind } from "@/src/utils/productKind";
 
 interface IProps {
     form: any;
@@ -30,6 +33,10 @@ interface IProps {
     taxesData: TTax[];
     /** An ⓘ on each VAT rate in the dropdown, explaining it. Add Item only, for now. */
     showVatInfo?: boolean;
+    /** The main category's Food / Drinks (null: no type yet). */
+    categoryKind?: TProductKind | null;
+    /** Put VAT and SDR back to the category's settings. */
+    onApplyKind?: () => void;
 }
 
 const PricingForm = ({
@@ -41,8 +48,11 @@ const PricingForm = ({
     watchTaxId,
     taxesData,
     showVatInfo = false,
+    categoryKind = null,
+    onApplyKind,
 }: IProps) => {
     const { t } = useTranslation();
+    const sdrOn = useWatch({ control: form.control, name: "sdrApplicable" }) === true;
     const inputPrice = watchPrice || 0;
 
     const selectedTax = taxesData?.find((tax) => tax._id === watchTaxId);
@@ -75,8 +85,40 @@ const PricingForm = ({
                 {t("pricing_information")}
             </h2>
 
-            {/* Food | Drinks is gone for now: the backend will decide it
-                (28 Nov 2026). VAT and SDR are set by hand below. */}
+            {/* Food / Drinks from the main category (29 Nov 2026): VAT and
+                SDR were filled in when it was picked; say so, and offer to put
+                them back when the vendor has changed them. */}
+            {categoryKind && (() => {
+                const settings = KIND_SETTINGS[categoryKind];
+                const Icon = categoryKind === "DRINK" ? CupSoda : UtensilsCrossed;
+                const kindName = t(categoryKind === "DRINK" ? "category_type_drinks" : "category_type_food");
+                const what = t(settings.sdr ? "category_kind_what_sdr" : "category_kind_what_no_sdr").replace("{rate}", String(settings.rate));
+                const matches = selectedTax?.taxRate === settings.rate && sdrOn === settings.sdr;
+                return (
+                    <div
+                        data-testid="category-kind-note"
+                        className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm ${matches
+                            ? "border-[#DC3173]/20 bg-[#DC3173]/5 text-gray-700"
+                            : "border-amber-200 bg-amber-50 text-amber-900"
+                            }`}
+                    >
+                        <Icon className={`h-5 w-5 shrink-0 ${matches ? "text-[#DC3173]" : "text-amber-600"}`} />
+                        <p className="min-w-0 flex-1">
+                            <span className="font-semibold">{t("category_kind_note_title").replace("{kind}", kindName)}</span>{" "}
+                            {(matches ? t("category_kind_note_set") : t("category_kind_note_changed")).replace("{what}", what)}
+                        </p>
+                        {!matches && onApplyKind && (
+                            <button
+                                type="button"
+                                onClick={onApplyKind}
+                                className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                            >
+                                {t("category_kind_use").replace("{kind}", kindName)}
+                            </button>
+                        )}
+                    </div>
+                );
+            })()}
 
             {/* Form Fields — 2×2 until the row is wide enough for four. At four
                 columns on a laptop the Portuguese tax name ("IVA - Taxa

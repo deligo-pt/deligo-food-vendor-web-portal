@@ -18,6 +18,7 @@ import { FileTextIcon, ActivitySquareIcon, LoaderIcon, SaveIcon } from "lucide-r
 import z from "zod";
 import { TProductCategory } from "@/src/types/category.type";
 import { updateProductCategory } from "@/src/services/dashboard/categories/product-categories";
+import { ClassificationChoice } from "./CategoryClassification";
 
 type FormData = z.infer<typeof productCategoryValidation>;
 
@@ -38,7 +39,7 @@ export const EditCategoryModal = ({ isOpen, onOpenChange, category }: EditCatego
             name: { en: "", pt: "" },
             isActive: true,
             currentLang: lang,
-        },
+        } as Partial<FormData>,
     });
 
     useEffect(() => {
@@ -49,8 +50,10 @@ export const EditCategoryModal = ({ isOpen, onOpenChange, category }: EditCatego
                     pt: category?.name?.pt || "",
                 },
                 isActive: category?.isActive ?? true,
+                // Older categories have none: the vendor must pick one to save.
+                classification: category?.classification ?? undefined,
                 currentLang: lang,
-            });
+            } as Partial<FormData>);
         }
     }, [category, lang, form]);
 
@@ -96,6 +99,11 @@ export const EditCategoryModal = ({ isOpen, onOpenChange, category }: EditCatego
         // ── isActive Diffing ──
         if (hasChanged(before?.isActive, data.isActive)) {
             updatePayload.isActive = data.isActive;
+        }
+
+        // ── Food / Drinks ──
+        if (before?.classification !== data.classification) {
+            updatePayload.classification = data.classification;
         }
 
         // ── Early Return if No Changes Detected ──
@@ -192,6 +200,19 @@ export const EditCategoryModal = ({ isOpen, onOpenChange, category }: EditCatego
                                     )}
                                 />
                             )}
+
+                            <FormField
+                                control={form.control}
+                                name="classification"
+                                render={({ field, fieldState }) => (
+                                    <ClassificationChoice
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        error={!!fieldState.error}
+                                        missing={!category?.classification}
+                                    />
+                                )}
+                            />
 
                             <div>
                                 <div className="flex items-center mb-3 text-sm font-medium text-gray-700">

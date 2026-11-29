@@ -3,6 +3,7 @@
 import ProfileDoc, { IVendorDocs } from "@/src/components/Profile/ProfileDoc";
 import { ProfileInfoRow } from "@/src/components/Profile/ProfileInfoRow";
 import ProfilePhoto from "@/src/components/Profile/ProfilePhoto";
+import ProfilePhone from "@/src/components/Profile/ProfilePhone";
 import { ProfileSection } from "@/src/components/Profile/ProfileSection";
 import { USER_STATUS } from "@/src/consts/user.const";
 import { useTranslation } from "@/src/hooks/use-translation";
@@ -26,7 +27,6 @@ import {
   MapPinIcon,
   NetworkIcon,
   PencilLine,
-  PhoneIcon,
   ShieldCheckIcon,
   ShoppingBagIcon,
   StarIcon,
@@ -204,11 +204,7 @@ export default function Profile({ vendor, agreementsData, currentAgreement }: IP
             delay={0.1}
           >
             <div className="space-y-1">
-              <ProfileInfoRow
-                label={t("phone_number")}
-                value={vendor.contactNumber}
-                icon={PhoneIcon}
-              />
+              <ProfilePhone number={vendor.contactNumber} verified={vendor.isContactNumberVerified} />
               <ProfileInfoRow
                 label={t("email")}
                 value={vendor.email}
