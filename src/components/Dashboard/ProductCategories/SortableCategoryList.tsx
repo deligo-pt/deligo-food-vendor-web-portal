@@ -43,6 +43,7 @@ import { useListNavigation } from "@/src/hooks/use-list-navigation";
 import { TProductCategory } from "@/src/types/category.type";
 import { reorderProductCategoryReq } from "@/src/services/dashboard/categories/product-categories";
 import { categoryIcons } from "./categoryIcons";
+import { ClassificationBadge, matchesClassification, type TClassificationFilter } from "./CategoryClassification";
 
 /**
  * The vendor's categories, in the order customers see them, dragged (or moved
@@ -62,6 +63,8 @@ type Pulse = { id: string; kind: "saved" | "failed"; n: number };
 type IProps = {
     categories: TProductCategory[];
     searchTerm: string;
+    /** Food / Drinks filter; like a search, it pauses arranging the order. */
+    classification?: TClassificationFilter;
     onView: (category: TProductCategory) => void;
     onEdit: (category: TProductCategory) => void;
     onDelete: (category: TProductCategory) => void;
@@ -77,7 +80,7 @@ const fill = (text: string, values: Record<string, string | number>) =>
 const iconFor = (id: string) =>
     categoryIcons[[...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % categoryIcons.length];
 
-const SortableCategoryList = ({ categories, searchTerm, onView, onEdit, onDelete }: IProps) => {
+const SortableCategoryList = ({ categories, searchTerm, classification = "ALL", onView, onEdit, onDelete }: IProps) => {
     const { t, lang } = useTranslation();
     const router = useRouter();
     const reducedMotion = useReducedMotion() ?? false;
@@ -115,14 +118,17 @@ const SortableCategoryList = ({ categories, searchTerm, onView, onEdit, onDelete
     const query = searchTerm.trim().toLowerCase();
     const shown = useMemo(
         () =>
-            query
-                ? items.filter((category) =>
-                    [category.name?.en, category.name?.pt].some((name) => name?.toLowerCase().includes(query)),
-                )
-                : items,
-        [items, query],
+            items.filter(
+                (category) =>
+                    matchesClassification(category, classification) &&
+                    (!query ||
+                        [category.name?.en, category.name?.pt].some((name) => name?.toLowerCase().includes(query))),
+            ),
+        [items, query, classification],
     );
-    const canDrag = !query && items.length > 1;
+    // A move is a place in the whole list, so not while part of it is hidden.
+    const filtered = !!query || classification !== "ALL";
+    const canDrag = !filtered && items.length > 1;
 
     const flash = (id: string, kind: Pulse["kind"]) =>
         setPulse((previous) => ({ id, kind, n: (previous?.n ?? 0) + 1 }));
@@ -247,7 +253,7 @@ const SortableCategoryList = ({ categories, searchTerm, onView, onEdit, onDelete
                 ) : (
                     <p className="flex items-center gap-2 text-sm text-slate-500">
                         <GripVerticalIcon className="h-4 w-4 shrink-0 text-[#DC3173]" aria-hidden />
-                        {query ? t("arrange_order_search_note") : t("arrange_order_help")}
+                        {filtered ? t("arrange_order_filter_note") : t("arrange_order_help")}
                     </p>
                 )}
                 <span role="status" aria-live="polite" className="inline-flex h-7 items-center">
@@ -410,7 +416,7 @@ const SortableRow = ({
                             {...listeners}
                             disabled={!canDrag}
                             aria-label={`${t("arrange_order_drag")}: ${name}`}
-                            title={canDrag ? t("arrange_order_drag") : t("arrange_order_search_note")}
+                            title={canDrag ? t("arrange_order_drag") : t("arrange_order_filter_note")}
                             className="flex h-12 w-8 shrink-0 cursor-grab touch-manipulation items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-[#DC3173]/5 hover:text-[#DC3173] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC3173]/40 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"
                         >
                             <GripVerticalIcon className="h-5 w-5" />
@@ -588,12 +594,15 @@ const CategoryCard = ({
                     <div className="text-lg font-semibold text-slate-900 wrap-anywhere sm:text-xl">
                         {nameOf(category, lang)}
                     </div>
-                    <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${category.isActive ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
-                            }`}
-                    >
-                        {category.isActive ? t("active") : t("inactive")}
-                    </span>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${category.isActive ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+                                }`}
+                        >
+                            {category.isActive ? t("active") : t("inactive")}
+                        </span>
+                        <ClassificationBadge value={category.classification} />
+                    </div>
                 </div>
             </div>
 

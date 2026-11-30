@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import {
   Form,
@@ -25,17 +25,16 @@ import { TVendor } from "@/src/types/vendor.type";
 import { personalDetailsValidation } from "@/src/validations/become-vendor/personal-details.validation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "framer-motion";
-import parsePhoneNumberFromString from "libphonenumber-js";
-import { ArrowLeftCircle, Mail, Phone, User } from "lucide-react";
+import { ArrowLeftCircle, Info, Mail, Phone, User } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { PhoneInput } from "react-international-phone";
 import { toast } from "sonner";
+import { isPtLandline, ptNationalDigits } from "@/src/utils/ptPhone";
 
 type PersonalForm = {
   firstName: string;
   lastName: string;
   email: string;
-  prefixPhoneNumber: string;
+  /** The 9 digits after +351. */
   phoneNumber: string;
 };
 
@@ -46,7 +45,6 @@ interface IProps {
 
 export default function PersonalDetails({ onNext, vendor }: IProps) {
   const { t } = useTranslation();
-  const phone = parsePhoneNumberFromString(vendor.contactNumber || "");
   const router = useRouter();
   const form = useForm<PersonalForm>({
     resolver: zodResolver(personalDetailsValidation),
@@ -54,14 +52,13 @@ export default function PersonalDetails({ onNext, vendor }: IProps) {
       firstName: vendor?.name?.firstName || "",
       lastName: vendor?.name?.lastName || "",
       email: vendor?.email || "",
-      prefixPhoneNumber: phone?.countryCallingCode
-        ? `+${phone?.countryCallingCode}`
-        : "+351",
-      phoneNumber: phone?.nationalNumber || "",
+      phoneNumber: ptNationalDigits(vendor.contactNumber),
     },
   });
 
   const { formState: { isSubmitting } } = form;
+  const typedPhone = useWatch({ control: form.control, name: "phoneNumber" }) ?? "";
+  const landline = isPtLandline(typedPhone);
 
   const onSubmit = async (data: PersonalForm) => {
     const toastId = toast.loading("Updating...");
@@ -225,85 +222,53 @@ export default function PersonalDetails({ onNext, vendor }: IProps) {
                   )}
                 />
 
-                {/* Phone */}
-                <div>
-                  <FormLabel className="mb-2 block text-sm font-medium text-gray-700">
-                    {t("phone_number")} <span className="text-red-500">*</span>
-                  </FormLabel>
-
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-3 top-0 flex items-center pointer-events-none h-9">
-                      <Phone className="text-gray-400 w-5 h-5" />
-                    </div>
-                    <FormField
-                      control={form.control}
-                      name="prefixPhoneNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <div className="absolute left-9 z-10">
-                              <PhoneInput
-                                {...field}
-                                defaultCountry="pt"
-                                countrySelectorStyleProps={{
-                                  buttonStyle: {
-                                    border: "none",
-                                    backgroundColor: "transparent",
-                                    height: "36px",
-                                  },
-                                  dropdownStyleProps: {
-                                    style: {
-                                      bottom: "40px",
-                                      top: "auto",
-                                    },
-                                  },
-                                }}
-                                inputStyle={{
-                                  marginTop: "1px",
-                                  border: "none",
-                                  height: "34px",
-                                  width: "48px",
-                                  borderRadius: "0px",
-                                  backgroundColor: "#ccc",
-                                  zIndex: "-99",
-                                  position: "relative",
-                                }}
-                                inputProps={{
-                                  placeholder: "Phone Number",
-                                  disabled: true,
-                                }}
-                              />
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
+                {/* Phone: Portugal only. A PT mobile (91/92/93/96) or, for a
+                    vendor or branch, a PT landline (21–29). */}
+                <FormField
+                  control={form.control}
+                  name="phoneNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="mb-2 block text-sm font-medium text-gray-700">
+                        {t("phone_mobile")} <span className="text-red-500">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <div className="flex items-stretch overflow-hidden rounded-xl border border-input transition-all duration-300 focus-within:border-[#DC3173] focus-within:ring-2 focus-within:ring-[#DC3173]">
+                          <span className="flex items-center gap-2 border-r border-input bg-gray-50 px-3 text-sm font-medium text-gray-600">
+                            <Phone className="h-4 w-4 text-gray-400" />
+                            +351
+                          </span>
+                          <input
+                            type="tel"
+                            inputMode="numeric"
+                            autoComplete="tel-national"
+                            placeholder="912 345 678"
+                            className="min-w-0 flex-1 bg-transparent px-3 py-2 text-base outline-none"
+                            {...field}
+                            onChange={(e) => {
+                              // A pasted +351 / 00351 number keeps only its 9 digits.
+                              const digits = e.target.value.replace(/\D/g, "");
+                              const national =
+                                digits.length > 9 && digits.startsWith("00351") ? digits.slice(5)
+                                  : digits.length > 9 && digits.startsWith("351") ? digits.slice(3)
+                                    : digits;
+                              field.onChange(national.slice(0, 9));
+                            }}
+                          />
+                        </div>
+                      </FormControl>
+                      {landline ? (
+                        <p className="mt-2 flex gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          {t("phone_landline_hint")}
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-xs text-gray-500">{t("phone_pt_hint")}</p>
                       )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="phoneNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              type="tel"
-                              className="pl-32 py-3 text-base focus-visible:ring-2 focus-visible:ring-[#DC3173] focus:border-[#DC3173] transition-all duration-300 rounded-xl w-full"
-                              {...field}
-                              onChange={(e) => {
-                                const onlyDigits = e.target.value.replace(
-                                  /\D/g,
-                                  "",
-                                );
-                                field.onChange(onlyDigits);
-                              }}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 {/* Submit Button */}
                 <motion.div

@@ -46,6 +46,7 @@ import {
 import { useStore } from "@/src/store/store";
 import { translateObject } from "@/src/utils/translation/translationObject";
 import { useRouter } from "next/navigation";
+import { applyKind, useCategoryKind } from "./useCategoryKind";
 
 type FormData = z.infer<typeof productValidation>;
 
@@ -239,8 +240,8 @@ export function ProductForm({
     );
   };
 
-  // Food | Drinks (VAT + SDR from the category) is gone for now: the backend
-  // will decide it (28 Nov 2026).
+  // Food / Drinks from the main category fills VAT and SDR (29 Nov 2026).
+  const categoryKind = useCategoryKind(form, productCategories, taxesByRate);
 
   const onSubmit = async (data: FormData) => {
     const toastId = toast.loading(t("translating_and_creating_product"));
@@ -536,6 +537,8 @@ export function ProductForm({
                     watchTaxId={watchTaxId}
                     watchDiscountType={watchDiscountType}
                     showVatInfo
+                    categoryKind={categoryKind}
+                    onApplyKind={() => categoryKind && applyKind(form, categoryKind, taxesByRate)}
                   />
                 )}
                 {businessTypeSlug !== "restaurant" && activeTab === 4 && (

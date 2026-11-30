@@ -63,6 +63,7 @@ import AddVaritionOptionForm from "./VariationManagement/AddVaritionOptionForm";
 import DeligoMetadata, { type TTwoForOneInfo } from "./DeligoMetadata";
 import { createTwoForOneReq, getTwoForOneStateReq, removeTwoForOneReq } from "@/src/services/dashboard/offers/offers";
 import TitleHeader from "../../TitleHeader/TitleHeader";
+import { applyKind, useCategoryKind } from "./useCategoryKind";
 
 type FormData = z.infer<typeof productValidation>;
 
@@ -244,6 +245,10 @@ export function EditProductForm({
       control: form.control,
       name: ["price", "discount", "discountType", "taxId", "addonGroups", "variations"],
     });
+
+  // Food / Drinks from the main category fills VAT and SDR, but only when the
+  // category is changed here: opening the product keeps what it has.
+  const categoryKind = useCategoryKind(form, pickerCategories, taxesData);
 
   // The name in the heading, same rule as the create form: the current
   // language's name, falling back to the other so the heading is never blank
@@ -855,6 +860,8 @@ export function EditProductForm({
                     watchVariations={watchVariations}
                     watchTaxId={watchTaxId}
                     watchDiscountType={watchDiscountType}
+                    categoryKind={categoryKind}
+                    onApplyKind={() => categoryKind && applyKind(form, categoryKind, taxesData)}
                   />
                 )}
                 {/* Stock Tab */}
