@@ -46,14 +46,12 @@ export default async function VariationManagementPage({
   const page = Number(queries.page || 1);
   const searchTerm = queries.searchTerm || "";
   const sortBy = queries.sortBy || "-createdAt";
-  const availability = queries.status || "";
   const lang = (queries.lang as string) || "en";
   const variations = variationsFilter(queries.variations);
 
   const query = {
     sortBy: sortBy as string,
     ...(searchTerm ? { searchTerm: searchTerm as string } : {}),
-    ...(availability ? { "stock.availabilityStatus": availability as string } : {}),
   };
 
   const initialData: { data: TProduct[]; meta?: TMeta } = { data: [] };
