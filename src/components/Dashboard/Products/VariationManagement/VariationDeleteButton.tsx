@@ -4,11 +4,14 @@ import { useTranslation } from "@/src/hooks/use-translation";
 import { motion } from "framer-motion";
 import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 interface IProps {
   onConfirm: () => void;
   label?: string;
   size?: "sm" | "xs";
+  /** Why this can't be deleted now: shown instead of asking to confirm. */
+  blockedMessage?: string;
 }
 
 /**
@@ -20,6 +23,7 @@ export default function VariationDeleteButton({
   onConfirm,
   label = "Delete",
   size = "sm",
+  blockedMessage,
 }: IProps) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
@@ -59,7 +63,7 @@ export default function VariationDeleteButton({
   return (
     <button
       type="button"
-      onClick={() => setConfirming(true)}
+      onClick={() => (blockedMessage ? toast.error(blockedMessage) : setConfirming(true))}
       className={`inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 font-semibold text-red-600 transition-colors hover:border-red-300 hover:bg-red-100 ${size === "xs" ? "p-1" : "px-2 py-1 text-xs"}`}
       title={label}
       aria-label={label}

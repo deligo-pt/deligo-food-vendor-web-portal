@@ -11,7 +11,7 @@ import { TProduct } from "@/src/types/product.type";
 import { TVendor } from "@/src/types/vendor.type";
 import { TVariationSummary } from "@/src/utils/variationSummary";
 import { AnimatePresence, motion } from "framer-motion";
-import { Layers, ListChecks, Loader2, Package, Tag } from "lucide-react";
+import { Layers, Loader2, Package, Tag } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 
@@ -123,14 +123,6 @@ export default function VariationManagement({ productsData, summary, vendor }: I
             <span className="text-sm font-bold">{count(summary?.products)}</span>
           </button>
           <div className="w-px h-4 bg-gray-200" />
-          <div className="flex items-center gap-2">
-            <ListChecks size={16} className="text-[#DC3173]" />
-            <span className="text-sm text-gray-500">{t("with_variations")}:</span>
-            <span className="text-sm font-bold text-gray-900">
-              {count(summary?.withVariations)}
-            </span>
-          </div>
-          <div className="w-px h-4 bg-gray-200" />
           <button
             type="button"
             aria-pressed={shownVariations === "with"}
@@ -143,7 +135,7 @@ export default function VariationManagement({ productsData, summary, vendor }: I
               <Layers size={16} />
             )}
             <span className="text-sm">{t("variations")}:</span>
-            <span className="text-sm font-bold">{count(summary?.variations)}</span>
+            <span className="text-sm font-bold">{count(summary?.withVariations)}</span>
           </button>
           <div className="w-px h-4 bg-gray-200" />
           <div className="flex items-center gap-2">
