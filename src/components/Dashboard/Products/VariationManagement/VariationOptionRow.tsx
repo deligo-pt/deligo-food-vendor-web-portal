@@ -24,10 +24,12 @@ interface IProps {
   onRename: (label: string) => void;
   onPrice: (price: number) => void;
   onDelete: () => void;
+  /** Why the option can't be deleted now. */
+  deleteBlocked?: string;
   t: (key: string) => string;
 }
 
-export default function VariationOptionRow({ label, price, stock, onRename, onPrice, onDelete, t }: IProps) {
+export default function VariationOptionRow({ label, price, stock, onRename, onPrice, onDelete, deleteBlocked, t }: IProps) {
   const [editing, setEditing] = useState(false);
   const [draftLabel, setDraftLabel] = useState(label);
   const [draftPrice, setDraftPrice] = useState<number | undefined>(price);
@@ -127,7 +129,7 @@ export default function VariationOptionRow({ label, price, stock, onRename, onPr
           <PencilIcon size={13} />
           {t("edit")}
         </button>
-        <VariationDeleteButton onConfirm={onDelete} label={t("delete_option")} size="xs" />
+        <VariationDeleteButton onConfirm={onDelete} label={t("delete_option")} size="xs" blockedMessage={deleteBlocked} />
       </div>
     </div>
   );

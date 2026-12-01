@@ -77,7 +77,7 @@ export default function AddVariationForm({ productId, onCancel, businessTypeSlug
       currentLang: lang
     },
   });
-  const { formState: { isSubmitting } } = form;
+  const { formState: { isSubmitting, isSubmitted } } = form;
 
   const watchOptions = useWatch({
     control: form.control,
@@ -91,7 +91,7 @@ export default function AddVariationForm({ productId, onCancel, businessTypeSlug
         return;
       }
       if (!watchOptions.find((opt) => opt.label?.[lang] === option.label?.[lang])) {
-        form.setValue("options", [...watchOptions, { ...option, price: option.price }]);
+        form.setValue("options", [...watchOptions, { ...option, price: option.price }], { shouldValidate: isSubmitted });
         setOption({ label: { en: "", pt: "" }, price: undefined, stockQuantity: 0 });
       }
     } else {
@@ -268,7 +268,7 @@ export default function AddVariationForm({ productId, onCancel, businessTypeSlug
           </div>}
           {form.formState.errors.options && (
             <p className="text-destructive text-sm">
-              {form.formState.errors.options.message}
+              {t(form.formState.errors.options.message ?? "")}
             </p>
           )}
           <div className="text-right">

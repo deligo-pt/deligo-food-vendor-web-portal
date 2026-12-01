@@ -141,6 +141,10 @@ const AddOnsAndVariants = ({ form, addonGroupsData, businessTypeSlug, watchVaria
             toast.error(t("variation_one_group_note"));
             return;
         }
+        if (variationName[selectedLanguage] && options.length === 1) {
+            toast.error(t("variation_min_two_options"));
+            return;
+        }
         if (variationName[selectedLanguage] && options.length > 0) {
             if (!form.getValues("variations").find((v: TVariations) => v.name[selectedLanguage] ===
                 variationName[selectedLanguage])) {
@@ -208,9 +212,13 @@ const AddOnsAndVariants = ({ form, addonGroupsData, businessTypeSlug, watchVaria
         });
     };
 
-    /** Removes one option of a group; removing the last one removes the group. */
+    /** Removes one option of a group; a group keeps at least 2 (its X removes it all). */
     const removeGroupOption = (groupIndex: number, optionIndex: number) => {
         const groups: TVariations[] = form.getValues("variations") || [];
+        if (groups[groupIndex]?.options?.length === 2) {
+            toast.error(t("variation_keep_two_options"));
+            return;
+        }
         const remaining = (groups[groupIndex]?.options || []).filter((_, i) => i !== optionIndex);
         form.setValue(
             "variations",

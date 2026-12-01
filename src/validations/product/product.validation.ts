@@ -192,7 +192,7 @@ export const variationValidation = z.object({
   name: localizedTextSchema,
   options: z
     .array(variationOptionValidation)
-    .min(1, "At least one option is required"),
+    .min(2, "variation_min_two_options"),
 
   currentLang: z.enum(["en", "pt"]),
 

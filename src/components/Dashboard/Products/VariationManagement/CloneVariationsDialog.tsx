@@ -84,9 +84,12 @@ export default function CloneVariationsDialog({ source, onClose, t }: IProps) {
     });
   };
 
+  // A clone is a new variation, so it needs 2 options too.
+  const tooFewOptions = (source.variations ?? []).some((variation) => (variation.options?.length ?? 0) < 2);
+
   const save = async () => {
     const payloads = cloneVariationsPayloads(source.variations);
-    if (!payloads.length || !selected.size) return;
+    if (tooFewOptions || !payloads.length || !selected.size) return;
     setSaving(true);
     const toastId = toast.loading(t("variation_clone_saving"));
     const targets = (products ?? []).filter((product) => selected.has(product.productId));
@@ -156,6 +159,12 @@ export default function CloneVariationsDialog({ source, onClose, t }: IProps) {
             {t("variation_clone_stock_note")}
           </p>
         </div>
+
+        {tooFewOptions && (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {t("variation_clone_min_two")}
+          </p>
+        )}
 
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
@@ -230,7 +239,7 @@ export default function CloneVariationsDialog({ source, onClose, t }: IProps) {
             <Button
               type="button"
               onClick={save}
-              disabled={!selected.size || saving}
+              disabled={tooFewOptions || !selected.size || saving}
               className="bg-[#DC3173] text-white hover:bg-[#B02458]"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}

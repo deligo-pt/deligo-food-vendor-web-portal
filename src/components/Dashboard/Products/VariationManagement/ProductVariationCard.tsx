@@ -399,6 +399,7 @@ export default function ProductVariationCard({ product, businessTypeSlug, t }: I
                                   labelToRemove: option.label?.en ?? option.label?.[lang],
                                 })
                               }
+                              deleteBlocked={variation.options.length === 2 ? t("variation_keep_two_options") : undefined}
                               t={t}
                             />
                           </motion.div>

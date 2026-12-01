@@ -36,12 +36,10 @@ export const WEEK: readonly TWeekday[] = [
 export const MAX_PERIODS_PER_DAY = 4;
 
 /**
- * Panel-only business rules (agreed 10 Nov 2026, the backend does not check
- * them): at most 2 closed days, and at least 6 hours open on each open day,
- * summing every shift.
+ * Panel-only business rule (agreed 10 Nov 2026, the backend does not check
+ * it): at most 2 closed days. The minimum hours per day was removed (1 Dec 2026).
  */
 export const MAX_CLOSED_DAYS = 2;
-export const MIN_OPEN_MINUTES_PER_DAY = 6 * 60;
 
 const DAY_MINUTES = 24 * 60;
 
@@ -235,11 +233,6 @@ export function scheduleIssues(week: readonly TWeeklyDaySchedule[]): TScheduleIs
       toMinutes(last.close) > toMinutes(next.open)
     ) {
       issues.push({ path: `${d}.periods.${periods.length - 1}.close`, key: "schedule_err_overnight_into_next" });
-    }
-
-    // Panel rule: at least 6 h open on an open day.
-    if (periods.length && dayOpenMinutes(periods) < MIN_OPEN_MINUTES_PER_DAY) {
-      issues.push({ path: `${d}.periods`, key: "schedule_err_min_hours" });
     }
   });
 
