@@ -54,6 +54,13 @@ export const toggleOptionStatus = async (groupId: string, optionSku: string, isA
   });
 };
 
+/** Soft delete a whole group: it leaves the lists but stays for old orders. */
+export const deleteAddOnsGroup = async (groupId: string) => {
+  return catchAsync<null>(async () => {
+    return await serverRequest.delete(`/add-ons/${groupId}/soft-delete`);
+  });
+};
+
 export const deleteOptionFromGroup = async (
   groupId: string,
   optionSku: string,

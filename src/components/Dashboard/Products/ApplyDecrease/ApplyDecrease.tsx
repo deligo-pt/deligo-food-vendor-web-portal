@@ -99,11 +99,19 @@ const ApplyDecrease = ({ products, productCategries }: Props) => {
     };
 
     // Calculate discounted price
-    const getDiscountedPrice = (price: number) => {
+    const roundPrice = (value: number) => Math.max(0, Math.round((value + 1e-9) * 100) / 100);
+
+    // What the customer pays today. Options carry no discount of their own, so
+    // the product's percentage applies to them too.
+    const getCurrentPrice = (price: number, discount = 0) =>
+        roundPrice(price * (1 - discount / 100));
+
+    // Apply cuts the already discounted price, so the preview starts from it.
+    // Rounded once, at the end, so an existing discount can't shift it by a cent.
+    const getDiscountedPrice = (price: number, discount = 0) => {
         const pct = Number(percentage);
         if (isNaN(pct) || pct <= 0) return null;
-        const discounted = price * (1 - pct / 100);
-        return Math.max(0, Number(discounted.toFixed(2)));
+        return roundPrice(price * (1 - discount / 100) * (1 - pct / 100));
     };
 
     const handleApply = async () => {
@@ -138,6 +146,8 @@ const ApplyDecrease = ({ products, productCategries }: Props) => {
 
                 setPercentage('');
                 setSelectedProductIds([]);
+                // The preview depends on the saved discount, so load the new one.
+                router.refresh();
                 return;
             }
 
@@ -283,10 +293,11 @@ const ApplyDecrease = ({ products, productCategries }: Props) => {
                                         const productKey = getProductKey(product);
                                         const isSelected = selectedProductIds.includes(productKey);
 
-                                        const originalPrice = product.pricing.price;
+                                        const existingDiscount = product.pricing.discount ?? 0;
+                                        const currentPrice = getCurrentPrice(product.pricing.price, existingDiscount);
                                         const currency = displayCurrency(product.pricing.currency);
                                         const discounted = isSelected
-                                            ? getDiscountedPrice(originalPrice)
+                                            ? getDiscountedPrice(product.pricing.price, existingDiscount)
                                             : null;
 
                                         const hasVariations =
@@ -328,7 +339,7 @@ const ApplyDecrease = ({ products, productCategries }: Props) => {
 
                                                         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0 text-[11px] mt-0.5">
                                                             <span className="text-muted-foreground">
-                                                                {originalPrice}&nbsp;{currency}
+                                                                {currentPrice}&nbsp;{currency}
                                                             </span>
 
                                                             {discounted !== null && (
@@ -359,9 +370,9 @@ const ApplyDecrease = ({ products, productCategries }: Props) => {
                                                                 {/* Options */}
                                                                 <div className="space-y-1">
                                                                     {variation.options?.map((option, oIdx) => {
-                                                                        const optionPrice = option.price;
+                                                                        const optionPrice = getCurrentPrice(option.price, existingDiscount);
                                                                         const optionDiscounted = isSelected
-                                                                            ? getDiscountedPrice(optionPrice)
+                                                                            ? getDiscountedPrice(option.price, existingDiscount)
                                                                             : null;
 
                                                                         return (

@@ -16,7 +16,7 @@ import DeleteModal from "@/src/components/Modals/DeleteModal";
 import TitleHeader from "@/src/components/TitleHeader/TitleHeader";
 import { useTranslation } from "@/src/hooks/use-translation";
 import { Switch } from "@/components/ui/switch";
-import { deleteOptionFromGroup, toggleOptionStatus, updateAddOnsGroup } from "@/src/services/dashboard/add-ons/add-ons";
+import { deleteAddOnsGroup, deleteOptionFromGroup, toggleOptionStatus, updateAddOnsGroup } from "@/src/services/dashboard/add-ons/add-ons";
 import { TMeta } from "@/src/types";
 import { TAddonGroup } from "@/src/types/add-ons.type";
 import { TTax } from "@/src/types/tax.type";
@@ -28,8 +28,8 @@ import { groupLabel, presentText } from "@/src/utils/addonGroup";
 const SHADOW =
   "0px 6px 24px rgba(0,0,0,0.06), inset 0px 0px 10px rgba(0,0,0,0.03)";
 
-/** Option rows and their header: name · price · VAT · on/off · delete. */
-const OPTION_GRID = "grid grid-cols-[minmax(0,1fr)_4.5rem_2.75rem_2.75rem_2rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_4rem_3.5rem_2.5rem] sm:gap-3";
+/** Option rows and their header: on/off · name · price · VAT · delete. */
+const OPTION_GRID = "grid grid-cols-[2rem_minmax(0,1fr)_4rem_2rem_2rem] items-center gap-1.5 sm:grid-cols-[2rem_minmax(0,1fr)_6rem_4rem_2.5rem] sm:gap-3";
 
 interface IProps {
   addOnsResult: { data: TAddonGroup[]; meta?: TMeta };
@@ -95,6 +95,30 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
   const optionActive = (option: TAddonGroup["options"][number]) =>
     (option.sku ? chosen[option.sku] : undefined) ?? option.isActive !== false;
 
+  // Whole-group delete. Deleted ids stay hidden here, as the list can come
+  // back stale after the save.
+  const [groupToDelete, setGroupToDelete] = useState<TAddonGroup | undefined>(undefined);
+  const [deletingGroup, setDeletingGroup] = useState(false);
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
+  const groups = (addOnsResult?.data ?? []).filter((group) => !deletedIds.includes(group._id));
+  const handleDeleteGroup = async () => {
+    if (!groupToDelete || deletingGroup) return;
+    const { _id } = groupToDelete;
+    setDeletingGroup(true);
+    try {
+      const result = await deleteAddOnsGroup(_id);
+      if (!result.success) throw new Error(result.message);
+      setDeletedIds((ids) => [...ids, _id]);
+      setGroupToDelete(undefined);
+      toast.success(t("addon_group_deleted"));
+      router.refresh();
+    } catch (error) {
+      toast.error((error as Error)?.message || t("addon_group_delete_failed"));
+    } finally {
+      setDeletingGroup(false);
+    }
+  };
+
   const handleDeleteOption = async () => {
     const toastId = toast.loading("Deleting option...");
     setIsDeleting(true);
@@ -149,7 +173,7 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
         {/* GROUP LIST */}
         <div className="space-y-6 pt-2">
           <AnimatePresence>
-            {addOnsResult?.data?.length === 0 && (
+            {groups.length === 0 && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -159,7 +183,7 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
               </motion.div>
             )}
 
-            {addOnsResult?.data?.map((group) => (
+            {groups.map((group) => (
               <motion.div
                 key={group._id}
                 initial={{ opacity: 0, y: 16 }}
@@ -255,6 +279,15 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
                             >
                               <Copy size={16} /> {t("addon_clone")}
                             </Button>
+                            <Button
+                              onClick={() => setGroupToDelete(group)}
+                              variant="outline"
+                              size="sm"
+                              data-testid="addon-group-delete"
+                              className="h-8 gap-1 text-red-600 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                            >
+                              <Trash2 size={16} /> {t("addon_group_delete")}
+                            </Button>
                           </div>
                         </div>
 
@@ -273,11 +306,12 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
                         {/* OPTIONS: fixed columns so prices, VAT and switches line up. */}
                         <div className={groupActive(group) ? "space-y-2" : "space-y-2 opacity-60"}>
                           {group.options.length > 0 && (
-                            <div className={`${OPTION_GRID} px-3 text-xs font-medium uppercase tracking-wide text-gray-400`}>
+                            <div className={`${OPTION_GRID} px-2 text-xs font-medium uppercase tracking-wide text-gray-400 sm:px-3`}>
+                              {/* A real cell: sr-only alone takes no column. */}
+                              <span><span className="sr-only">{t("addon_option_status")}</span></span>
                               <span>{t("addon_col_option")}</span>
                               <span className="text-right">{t("addon_col_price")}</span>
                               <span className="text-right">{t("addon_col_vat")}</span>
-                              <span className="sr-only">{t("addon_option_status")}</span>
                               <span className="sr-only">{t("remove")}</span>
                             </div>
                           )}
@@ -286,9 +320,28 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
                             return (
                               <div
                                 key={option.sku ?? idx}
-                                className={`${OPTION_GRID} rounded-xl border bg-white px-3 py-2.5 transition-colors hover:bg-gray-50`}
+                                className={`${OPTION_GRID} rounded-xl border bg-white px-2 py-2.5 transition-colors hover:bg-gray-50 sm:px-3`}
                               >
-                                <div className="flex min-w-0 items-center gap-2">
+                                <div className="flex items-center">
+                                  {option.sku && (
+                                    <Switch
+                                      // Off and locked while the group is off; its own
+                                      // state shows again when the group is back on.
+                                      checked={on}
+                                      disabled={!groupActive(group) || !!saving[option.sku]}
+                                      title={groupActive(group) ? undefined : t("addon_group_off_hint")}
+                                      onCheckedChange={(checked) =>
+                                        saveStatus(option.sku as string, checked, () =>
+                                          toggleOptionStatus(group._id, option.sku as string, checked),
+                                        )
+                                      }
+                                      aria-label={t("addon_option_status")}
+                                      data-testid="addon-option-switch"
+                                      className="data-[state=checked]:bg-[#DC3173]"
+                                    />
+                                  )}
+                                </div>
+                                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                                   <span
                                     className={
                                       on
@@ -313,25 +366,6 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
                                 <span className="text-right text-sm tabular-nums text-gray-500">
                                   {option.tax ? `${(option.tax as TTax)?.taxRate}%` : "—"}
                                 </span>
-                                <div className="flex justify-center">
-                                  {option.sku && (
-                                    <Switch
-                                      // Off and locked while the group is off; its own
-                                      // state shows again when the group is back on.
-                                      checked={on}
-                                      disabled={!groupActive(group) || !!saving[option.sku]}
-                                      title={groupActive(group) ? undefined : t("addon_group_off_hint")}
-                                      onCheckedChange={(checked) =>
-                                        saveStatus(option.sku as string, checked, () =>
-                                          toggleOptionStatus(group._id, option.sku as string, checked),
-                                        )
-                                      }
-                                      aria-label={t("addon_option_status")}
-                                      data-testid="addon-option-switch"
-                                      className="data-[state=checked]:bg-[#DC3173]"
-                                    />
-                                  )}
-                                </div>
                                 <Button
                                   variant="ghost"
                                   size="icon"
@@ -366,6 +400,16 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
           }
           onConfirm={() => handleDeleteOption()}
           isDeleting={isDeleting}
+        />
+
+        <DeleteModal
+          open={!!groupToDelete}
+          onOpenChange={(open) => !open && !deletingGroup && setGroupToDelete(undefined)}
+          onConfirm={handleDeleteGroup}
+          isDeleting={deletingGroup}
+          title={t("addon_group_delete_title").replace("{name}", () => (groupToDelete ? groupLabel(groupToDelete, lang) : ""))}
+          description={t("addon_group_delete_desc")}
+          confirmLabel={t("addon_group_delete")}
         />
 
         {/* PAGINATION */}

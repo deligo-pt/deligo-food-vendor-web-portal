@@ -12,9 +12,12 @@ const ApplyProductDiscountPage = async () => {
         getAllProductCategoriesReq(),
     ]);
 
+    // Percentage discounts only: this page can't set a flat one.
+    const products = data.filter((product) => product.pricing?.discountType === "PERCENTAGE");
+
     return (
         <div>
-            <ApplyDecrease products={data} productCategries={productCategries?.data} />
+            <ApplyDecrease products={products} productCategries={productCategries?.data} />
         </div>
     );
 };
