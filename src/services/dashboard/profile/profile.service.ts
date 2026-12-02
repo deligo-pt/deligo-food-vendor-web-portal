@@ -1,7 +1,6 @@
 "use server";
 
-import { serverCachedGet, serverFetch, serverRequest } from "@/lib/serverFetch";
-import { updateTag } from "next/cache";
+import { serverCachedGet, serverFetch } from "@/lib/serverFetch";
 import { CACHE_SECONDS, CACHE_TAGS } from "@/src/consts/cache.const";
 import { USER_ROLE } from "@/src/consts/user.const";
 import { cache } from "react";
@@ -71,34 +70,5 @@ export const getVendorDetails = async (userId: string) => {
     return await response.json();
   });
 
-  return result;
-};
-
-/**
- * Change the signed-in vendor's phone by SMS code (29 Nov 2026).
- *
- * An approved vendor may not PATCH its own `contactNumber` ("CORRECTION_FIELD_
- * OUTSIDE_GRANT"), so this is the only way to change it from the profile:
- * 1. `send-otp` with the new number. It is held on the server with the code.
- *    A landline is refused here (400, no SMS sent), as only an admin can
- *    verify one.
- * 2. `update-email-or-contact-number` with the code and `type: "mobile"`
- *    (not the number, which the server already holds). On success the number
- *    is saved, verified and becomes the login number.
- * Both answer with the API body on failure (`errorKey`, `errorSources`).
- */
-export const sendPhoneOtpReq = async (contactNumber: string) => {
-  return catchAsync<null>(async () => {
-    return await serverRequest.patch("/profile/send-otp", { data: { contactNumber } });
-  });
-};
-
-export const confirmPhoneChangeReq = async (otp: string) => {
-  const result = await catchAsync<null>(async () => {
-    return await serverRequest.patch("/profile/update-email-or-contact-number", {
-      data: { otp, type: "mobile" },
-    });
-  });
-  if (result.success) updateTag(CACHE_TAGS.profile);
   return result;
 };
