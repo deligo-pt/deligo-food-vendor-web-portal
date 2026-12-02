@@ -133,3 +133,17 @@ export const getCurrentAgreementVersion = async () => {
 
   return result;
 };
+
+/**
+ * The vendor finished the changes the admin allowed: closes the open
+ * correction request and locks the profile again. No body.
+ * Postman: Deligo Server > Corrections Request > 5. Confirm Corrections >
+ * Vendor - Confirm corrections (re-locks profile)
+ */
+export const confirmCorrectionsReq = async (id: string) => {
+  const result = await catchAsync<null>(async () => {
+    return await serverRequest.patch(`/auth/${id}/confirm-corrections`);
+  });
+  if (result.success) updateTag(CACHE_TAGS.profile);
+  return result;
+};

@@ -40,25 +40,12 @@ export default function VariationManagement({ productsData, summary, vendor }: I
     { label: t("lowest_rated"), value: "rating.average" },
   ];
 
-  const filterOptions = [
-    {
-      label: t("variations"),
-      key: "variations",
-      placeholder: t("variations"),
-      type: "select",
-      items: [
-        { label: t("with_variations"), value: "with" },
-        { label: t("without_variations"), value: "without" },
-      ],
-    },
-  ];
-
   // Whole catalogue, not this page (see `utils/variationSummary.ts`). "–" if
   // the counts couldn't be loaded, rather than a wrong 0.
   const count = (value: number | undefined) => (summary ? value : "–");
 
   // "Products" and "Variations" are filter buttons: all products, or only the
-  // ones with variations. Search, sort and the other filters stay as they are.
+  // ones with variations. Search and sort stay as they are.
   const variationsParam = searchParams.get("variations") || "";
   // The button just clicked, until its products arrive: it lights up at once.
   const [shownVariations, setShownVariations] = useOptimistic(variationsParam);
@@ -88,10 +75,10 @@ export default function VariationManagement({ productsData, summary, vendor }: I
           subtitle={t("add_edit_manage_product_variation")}
         />
 
-        {/* Filters */}
-        {/* Keyed: it reads the URL once, so its "With variations" tag would not
-            follow the buttons below. */}
-        <AllFilters key={variationsParam} sortOptions={sortOptions} filterOptions={filterOptions} />
+        {/* Search and sort only (2 Dec 2026): the Filters panel offered just
+            "With / Without variations", which the Products and Variations
+            buttons below already do. */}
+        <AllFilters sortOptions={sortOptions} />
 
         {/* Stats */}
         <motion.div

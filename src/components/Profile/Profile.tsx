@@ -3,7 +3,8 @@
 import ProfileDoc, { IVendorDocs } from "@/src/components/Profile/ProfileDoc";
 import { ProfileInfoRow } from "@/src/components/Profile/ProfileInfoRow";
 import ProfilePhoto from "@/src/components/Profile/ProfilePhoto";
-import ProfilePhone from "@/src/components/Profile/ProfilePhone";
+import ProfilePhone, { isPhoneLocked } from "@/src/components/Profile/ProfilePhone";
+import ProfileChangesOpen from "@/src/components/Profile/ProfileChangesOpen";
 import { ProfileSection } from "@/src/components/Profile/ProfileSection";
 import { USER_STATUS } from "@/src/consts/user.const";
 import { useTranslation } from "@/src/hooks/use-translation";
@@ -195,6 +196,8 @@ export default function Profile({ vendor, agreementsData, currentAgreement }: IP
           </Button>
         </div>}
 
+        <ProfileChangesOpen userId={vendor.userId} correctionRequest={vendor.correctionRequest} />
+
         {/* Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Personal Information */}
@@ -204,7 +207,7 @@ export default function Profile({ vendor, agreementsData, currentAgreement }: IP
             delay={0.1}
           >
             <div className="space-y-1">
-              <ProfilePhone number={vendor.contactNumber} verified={vendor.isContactNumberVerified} />
+              <ProfilePhone userId={vendor.userId} number={vendor.contactNumber} locked={isPhoneLocked(vendor)} />
               <ProfileInfoRow
                 label={t("email")}
                 value={vendor.email}
