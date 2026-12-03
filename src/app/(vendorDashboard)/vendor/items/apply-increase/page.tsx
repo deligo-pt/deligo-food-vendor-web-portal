@@ -12,9 +12,12 @@ const ApplyProductIncreasePage = async () => {
         getAllProductCategoriesReq(),
     ]);
 
+    // Percentage-discount products only (3 Dec 2026), like Update Discounts.
+    const products = data.filter((product) => product.pricing?.discountType === "PERCENTAGE");
+
     return (
         <div>
-            <ApplyIncrease products={data}
+            <ApplyIncrease products={products}
                 productCategries={productCategries?.data} />
         </div>
     );

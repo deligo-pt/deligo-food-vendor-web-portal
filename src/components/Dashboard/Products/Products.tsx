@@ -3,6 +3,7 @@
 import DeleteProductDialog from "@/src/components/Dashboard/Products/DeleteProductDialog";
 import EditProductDialog from "@/src/components/Dashboard/Products/EditProductDialog";
 import ProductCard from "@/src/components/Dashboard/Products/ProductCard";
+import VendorProductPreview from "@/src/components/Dashboard/Products/CustomerPreview/VendorProductPreview";
 import AllFilters from "@/src/components/Filtering/AllFilters";
 import { useListNavigation } from "@/src/hooks/use-list-navigation";
 import { useTranslation } from "@/src/hooks/use-translation";
@@ -131,6 +132,8 @@ export default function Products({
   /** A newer selection (Clear, the "All products" button) cancels the load. */
   const leavingRun = useRef(0);
   const [isCopyOpen, setIsCopyOpen] = useState(false);
+  // View: the product in the customer-style preview (3 Dec 2026).
+  const [previewProduct, setPreviewProduct] = useState<TProduct | null>(null);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
   const router = useRouter();
 
@@ -1146,6 +1149,7 @@ export default function Products({
                               product={product}
                               onDelete={openDeleteDialog}
                               onEdit={onEditClick}
+                              onView={setPreviewProduct}
                               t={t}
                               selectable={selectMode}
                               // "All products" ticks every card: the bar says the
@@ -1254,6 +1258,17 @@ export default function Products({
         t={t}
         onCopied={exitSelectMode}
       />
+      {previewProduct && (
+        <VendorProductPreview
+          product={previewProduct}
+          branches={branches}
+          lang={lang}
+          t={t}
+          onEdit={onEditClick}
+          onDelete={openDeleteDialog}
+          onClose={() => setPreviewProduct(null)}
+        />
+      )}
       <EditProductDialog
         open={!!selectedProduct.id && selectedProduct.action === "edit"}
         onOpenChange={() =>
