@@ -18,6 +18,8 @@ interface IProps {
   selectable?: boolean;
   selected?: boolean;
   onToggleSelect?: (product: TProduct) => void;
+  /** View: the customer-style preview (3 Dec 2026). Without it, View opens the details page. */
+  onView?: (product: TProduct) => void;
 }
 
 export default function ProductCard({
@@ -28,6 +30,7 @@ export default function ProductCard({
   selectable = false,
   selected = false,
   onToggleSelect,
+  onView,
 }: IProps) {
   const { lang } = useStore();
   const router = useRouter();
@@ -89,6 +92,18 @@ export default function ProductCard({
             className="pointer-events-none absolute inset-0 z-[1] bg-[#DC3173]/15"
             aria-hidden="true"
           />
+        )}
+        {/* Clone checkbox: on the photo's bottom-right corner (3 Dec 2026). */}
+        {selectable && (
+          <span
+            className={`absolute bottom-2 right-2 z-[2] flex h-6 w-6 items-center justify-center rounded-md border-2 shadow-sm transition-colors ${selected
+              ? "border-[#DC3173] bg-[#DC3173] text-white"
+              : "border-[#DC3173] bg-white text-[#DC3173]/25"
+              }`}
+            aria-hidden="true"
+          >
+            <Check className="h-4 w-4" strokeWidth={3} />
+          </span>
         )}
         {getProductImage(product) ? (
           <Image
@@ -167,20 +182,9 @@ export default function ProductCard({
           {product.description?.[lang]}
         </p>
 
-        {/* Price + VAT section.
-
-            🔴 Two fixed rows, never one wrapping row. Price, struck-through
-            original and the VAT used to share a single `flex-wrap` line, so
-            whether the tax fit beside the price depended on how long that
-            particular price happened to be: "€ 9,00 €10,00 · Inc. VAT 6%" fits,
-            "EUR 0,40 EUR 1,00 · Inc. VAT 13%" does not. One card's block was a
-            line tall, its neighbour's two, and the divider and buttons below
-            them sat at different heights across a row of cards.
-
-            Giving VAT its own line makes the shape the same by construction
-            rather than by measurement — which also survives Portuguese, where
-            the API returns "EUR" and it renders wider than "€". */}
-        <div className="mb-3 space-y-1">
+        {/* Price + VAT. VAT sits beside the price as "VAT 23%" only (3 Dec 2026);
+            it used to have its own line, "Inc. VAT 23% (0,32 €)". */}
+        <div className="mb-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-baseline gap-2">
               <span className="text-lg font-bold text-[#DC3173]">
@@ -199,6 +203,12 @@ export default function ProductCard({
                 </span>
               ) : null}
 
+              {/* VAT beside the price, rate only (3 Dec 2026). */}
+              {hasTax && taxPercentage !== null && taxPercentage !== undefined && (
+                <span className="shrink-0 whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-700">
+                  {t("vat")} {taxPercentage}%
+                </span>
+              )}
             </div>
 
             {product.stock?.availabilityStatus && (
@@ -208,34 +218,6 @@ export default function ProductCard({
               >
                 {product.stock.availabilityStatus}
               </div>
-            )}
-          </div>
-
-          {/* The line is rendered whether or not there is a tax, for the same
-              reason the description is: dropping it would pull everything below
-              up by one line, and a product without VAT would stop lining up
-              with the one beside it. */}
-          <div className="flex min-h-[1.5rem] items-center gap-1 text-xs text-gray-500">
-            {hasTax && (
-              <>
-                <span className="font-medium text-gray-600">{t("inc_vat")}</span>
-
-                {taxPercentage !== null && taxPercentage !== undefined && (
-                  <span className="rounded bg-gray-100 px-1.5 py-0.5 text-gray-700">
-                    {taxPercentage}%
-                  </span>
-                )}
-
-                {taxAmount !== null && taxAmount !== undefined && (
-                  <span>
-                    ({new Intl.NumberFormat("de-DE", {
-                      minimumFractionDigits: 2,
-                    }).format(taxAmount)}
-                    &nbsp;{displayCurrency(product.pricing.currency)}
-                    )
-                  </span>
-                )}
-              </>
             )}
           </div>
         </div>
@@ -258,33 +240,15 @@ export default function ProductCard({
             absorb it. Wrapping drops the buttons to their own line instead;
             at normal widths nothing moves. */}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-3 pt-3 border-t border-gray-100">
-          {/* The tick lives here rather than over the photo: this row is always
-              white, so the mark cannot be lost against a pink dish, and it sits
-              beside the controls the vendor is already looking at. It stays
-              *outside* the button group below, which stops propagation so
-              View/Edit/Delete still work while selecting — inside it, the tick
-              would never toggle anything. */}
+          {/* Vendor name. View/Edit/Delete are hidden while selecting; the
+              clone checkbox is on the photo's bottom-right corner. */}
           <div className="flex min-w-0 items-center gap-2">
-            {selectable && (
-              <span
-                className={`mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${selected
-                  ? "border-[#DC3173] bg-[#DC3173] text-white"
-                  // Empty box, brand border: grey read as disabled, and the
-                  // control is the one thing on the card that has to look
-                  // clickable before anything is picked. The faint tick inside
-                  // says what it will become without claiming it already is.
-                  : "border-[#DC3173] bg-white text-[#DC3173]/25"
-                  }`}
-                aria-hidden="true"
-              >
-                <Check className="h-4 w-4" strokeWidth={3} />
-              </span>
-            )}
             <span className="truncate text-xs text-gray-500" title={product.vendor?.vendorName}>
               {product.vendor?.vendorName}
             </span>
           </div>
-          <div
+          {/* Hidden while selecting (3 Dec 2026). */}
+          {!selectable && <div
             className="flex shrink-0 space-x-2"
             onClick={(event) => event.stopPropagation()}
           >
@@ -292,7 +256,9 @@ export default function ProductCard({
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={() =>
-                router.push(`/vendor/all-items/${product.productId}`)
+                onView
+                  ? onView(product)
+                  : router.push(`/vendor/all-items/${product.productId}`)
               }
               className="text-xs px-3 py-1 rounded-md border border-[#DC3173] text-[#DC3173] hover:bg-[#DC3173] hover:text-white transition-colors"
             >
@@ -316,7 +282,7 @@ export default function ProductCard({
             >
               <Trash2 className="w-4 h-4" />
             </motion.button>
-          </div>
+          </div>}
         </div>
       </div>
     </motion.div>

@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { applyIncreaseDecrease } from '@/src/services/dashboard/products/products';
 import { isActiveProduct } from '@/src/utils/offerProducts';
 import { displayCurrency } from "@/src/utils/currency";
+import ProductThumb from "@/src/components/Dashboard/Products/ProductThumb";
 
 type Props = {
     products: TProduct[];
@@ -325,6 +326,8 @@ const ApplyDecrease = ({ products, productCategries }: Props) => {
                                                         onClick={(e) => e.stopPropagation()}
                                                         className="h-3.5 w-3.5 border-[#DC3173] data-[state=checked]:bg-[#DC3173] data-[state=checked]:border-[#DC3173]"
                                                     />
+
+                                                    <ProductThumb product={product} />
 
                                                     <div className="flex-1 min-w-0">
                                                         <p className="font-medium text-[13px] leading-tight line-clamp-1">

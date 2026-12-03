@@ -71,3 +71,13 @@ export const deleteOptionFromGroup = async (
     });
   });
 };
+
+/**
+ * One add-on group, for the customer-style preview on Products → View
+ * (3 Dec 2026). Products carry only the group ids.
+ */
+export const getAddonGroupReq = async (id: string) => {
+  return catchAsync<TAddonGroup>(async () => {
+    return await serverRequest.get(`/add-ons/${id}`);
+  });
+};
