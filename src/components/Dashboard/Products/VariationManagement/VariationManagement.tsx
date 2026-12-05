@@ -2,7 +2,7 @@
 
 import ProductVariationCard from "@/src/components/Dashboard/Products/VariationManagement/ProductVariationCard";
 import AllFilters from "@/src/components/Filtering/AllFilters";
-import PaginationComponent from "@/src/components/Filtering/PaginationComponent";
+import CategoryGroups from "@/src/components/Dashboard/Products/VariationManagement/CategoryGroups";
 import TitleHeader from "@/src/components/TitleHeader/TitleHeader";
 import { useListNavigation } from "@/src/hooks/use-list-navigation";
 import { useTranslation } from "@/src/hooks/use-translation";
@@ -10,7 +10,7 @@ import { TMeta } from "@/src/types";
 import { TProduct } from "@/src/types/product.type";
 import { TVendor } from "@/src/types/vendor.type";
 import { TVariationSummary } from "@/src/utils/variationSummary";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Layers, Loader2, Package, Tag } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
@@ -149,35 +149,26 @@ export default function VariationManagement({ productsData, summary, vendor }: I
           aria-busy={updatingList}
           className={`space-y-4 transition-opacity ${updatingList ? "pointer-events-none opacity-50" : ""}`}
         >
-          <AnimatePresence mode="popLayout">
-            {productsData.data?.map((product, index) => (
+          {/* Grouped by category, each one opens and closes (5 Dec 2026).
+              Every product is on the page, so a category is never split
+              across pages. */}
+          <CategoryGroups
+            products={productsData.data ?? []}
+            t={t}
+            renderProduct={(product, index) => (
               <motion.div
                 key={product._id}
-                initial={{
-                  opacity: 0,
-                  y: 16,
-                }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                }}
-                transition={{
-                  delay: index * 0.05,
-                }}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(index, 10) * 0.05 }}
               >
                 <ProductVariationCard
                   product={product} businessTypeSlug={vendor?.businessDetails?.businessTypeSlug as "store" | "restaurant"}
                   t={t}
                 />
               </motion.div>
-            ))}
-          </AnimatePresence>
-
-          {!!productsData.meta?.totalPage && productsData.meta.totalPage > 1 && (
-            <div className="pt-4">
-              <PaginationComponent totalPages={productsData.meta.totalPage} />
-            </div>
-          )}
+            )}
+          />
 
           {productsData.meta?.total === 0 && (
             <div className="text-center py-16">

@@ -42,8 +42,6 @@ export default async function VariationManagementPage({
 }: IProps) {
   const vendorInfo = await getVendorInfo();
   const queries = (await searchParams) || {};
-  const limit = Number(queries?.limit || 10);
-  const page = Number(queries.page || 1);
   const searchTerm = queries.searchTerm || "";
   const sortBy = queries.sortBy || "-createdAt";
   const lang = (queries.lang as string) || "en";
@@ -68,34 +66,17 @@ export default async function VariationManagementPage({
       if (isRedirectError(err)) throw err;
     });
 
+  // Every product, grouped by category on the page (5 Dec 2026): no pages,
+  // so a category is never split. The "with variations" filter is applied
+  // here, as the backend has none.
   const listRequest = (async () => {
     try {
-      if (variations) {
-        // Filtered here, then paged: the backend has no filter for this.
-        const matching = (await getAllProducts(query, lang)).filter((product) =>
-          matchesVariationsFilter(product, variations),
-        );
-        initialData.data = matching.slice((page - 1) * limit, page * limit);
-        initialData.meta = {
-          page,
-          limit,
-          total: matching.length,
-          totalPage: Math.ceil(matching.length / limit),
-        };
-        return;
-      }
-
-      const result = (await serverRequest.get("/products", {
-        params: { ...query, limit, page },
-        headers: {
-          "Accept-Language": lang
-        }
-      })) as unknown as TResponse<TProduct[]>;
-
-      if (result?.success) {
-        initialData.data = result?.data;
-        initialData.meta = result?.meta;
-      }
+      const all = await getAllProducts(query, lang);
+      const matching = variations
+        ? all.filter((product) => matchesVariationsFilter(product, variations))
+        : all;
+      initialData.data = matching;
+      initialData.meta = { page: 1, limit: matching.length, total: matching.length, totalPage: 1 };
     } catch (err) {
       console.log("Server fetch error:", err);
       if (isRedirectError(err)) throw err;
