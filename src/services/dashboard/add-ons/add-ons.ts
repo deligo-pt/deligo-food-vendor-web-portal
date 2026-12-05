@@ -81,3 +81,16 @@ export const getAddonGroupReq = async (id: string) => {
     return await serverRequest.get(`/add-ons/${id}`);
   });
 };
+
+/**
+ * Save the order of a group's options (backend 5 Dec 2026). Every option's
+ * sku, inactive ones too, each once — else 400 ADDON_OPTION_ORDER_INVALID;
+ * 409 ADDON_GROUP_CHANGED when the group changed meanwhile.
+ */
+export const reorderAddonOptions = async (groupId: string, optionSkus: string[]) => {
+  return catchAsync<TAddonGroup>(async () => {
+    return await serverRequest.patch(`/add-ons/${groupId}/reorder-options`, {
+      data: { optionSkus },
+    });
+  });
+};

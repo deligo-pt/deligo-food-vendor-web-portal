@@ -32,6 +32,8 @@ import {
 import {
   createAddOnsGroup,
   deleteOptionFromGroup,
+  getAddonGroupReq,
+  reorderAddonOptions,
   updateAddOnsGroup,
 } from "@/src/services/dashboard/add-ons/add-ons";
 import { TAddonGroup, TAddonOptionSdr } from "@/src/types/add-ons.type";
@@ -47,7 +49,8 @@ import {
   kindOfOptions,
   sortByName,
   presentText,
-  titleTaken,
+  nameTaken,
+  optionOrderToSave,
   withKind,
   withPrice,
 } from "@/src/utils/addonGroup";
@@ -154,7 +157,10 @@ export default function CreateOrEditAddOnsGroup({
 
   const watchedOptions = useWatch({ control: form.control, name: "options" }) ?? [];
   const watchedTitle = useWatch({ control: form.control, name: `title.${lang}` }) ?? "";
-  const titleIsTaken = titleTaken(allGroups, watchedTitle, isEdit ? prevValues?._id : undefined);
+  // The name must be unique per vendor, the title may repeat (backend 5 Dec
+  // 2026). Checked as it is typed; the server's 409 is the final word.
+  const watchedName = useWatch({ control: form.control, name: `name.${lang}` }) ?? "";
+  const nameIsTaken = nameTaken(allGroups, watchedName, lang, isEdit ? prevValues?._id : undefined);
 
   // Food | Drinks: lit when every option has that kind's VAT; with no
   // options yet, from the "new option" box.
@@ -257,10 +263,34 @@ export default function CreateOrEditAddOnsGroup({
   };
 
 
+  /** 409 GROUP_ALREADY_EXISTS: the name is taken — said at the name box. */
+  const showNameTaken = (result: { statusCode?: number; data?: unknown }, toastId: string | number) => {
+    const errorKey = (result?.data as { errorKey?: string } | null)?.errorKey;
+    if (errorKey !== "GROUP_ALREADY_EXISTS" && result?.statusCode !== 409) return false;
+    toast.dismiss(toastId);
+    form.setError(`name.${lang}`, { message: t("addon_group_name_taken") });
+    form.setFocus(`name.${lang}`);
+    return true;
+  };
+
+  /**
+   * After an edit: put the options in the order the form shows, with the
+   * reorder endpoint (5 Dec 2026) — a plain update doesn't reorder. False when
+   * it couldn't be saved; the rest of the edit is saved either way.
+   */
+  const saveOptionOrder = async (groupId: string, wanted: TAddonGroupForm["options"]) => {
+    const fresh = await getAddonGroupReq(groupId);
+    if (!fresh.success || !fresh.data) return false;
+    const order = optionOrderToSave(wanted, (fresh.data as TAddonGroup).options ?? [], lang);
+    if (!order) return true;
+    const saved = await reorderAddonOptions(groupId, order);
+    return !!saved.success;
+  };
+
   const handleAddOrEditGroup = async (data: TAddonGroupForm) => {
     if (isSubmitting) return;
-    if (titleTaken(allGroups, data.title?.[lang] ?? "", isEdit ? prevValues?._id : undefined)) {
-      toast.error(t("addon_title_taken"));
+    if (nameTaken(allGroups, data.name?.[lang] ?? "", lang, isEdit ? prevValues?._id : undefined)) {
+      form.setError(`name.${lang}`, { message: t("addon_group_name_taken") });
       return;
     }
     // The optional name: once saved it can be changed but not removed (the
@@ -315,6 +345,7 @@ export default function CreateOrEditAddOnsGroup({
           return;
         }
 
+        if (showNameTaken(result, toastId)) return;
         const errorSources = result?.data?.errorSources;
         if (errorSources?.length > 0) {
           toast.error(errorSources?.map((err: { path: string, message: string }) => err?.message), { id: toastId })
@@ -363,6 +394,14 @@ export default function CreateOrEditAddOnsGroup({
             router.refresh();
             return;
           }
+          // The order on screen (arrows or A→Z), now that edits can reorder.
+          const wanted = sortAz ? sortByName(data.options, lang) : data.options;
+          if (!(await saveOptionOrder(prevValues?._id as string, wanted))) {
+            toast.error(t("addon_order_save_failed"), { id: toastId });
+            router.refresh();
+            onOpenChange(false);
+            return;
+          }
 
           form.reset();
           toast.success(
@@ -374,6 +413,7 @@ export default function CreateOrEditAddOnsGroup({
           return;
         }
 
+        if (showNameTaken(result, toastId)) return;
         const errorSources = result?.data?.errorSources;
         if (errorSources?.length > 0) {
           errorSources?.map((err: any) => {
@@ -447,11 +487,6 @@ export default function CreateOrEditAddOnsGroup({
                 </FormItem>
               )}
             />}
-            {titleIsTaken && (
-              <p role="alert" className="-mt-2 text-sm text-destructive" data-testid="addon-title-taken">
-                {t("addon_title_taken")}
-              </p>
-            )}
 
             {/* Optional group name (backend 24 Nov 2026), under the title. */}
             {lang === 'en' && <FormField
@@ -461,8 +496,13 @@ export default function CreateOrEditAddOnsGroup({
                 <FormItem>
                   <FormLabel>{t("addon_group_name")}</FormLabel>
                   <FormControl>
-                    <Input placeholder={t("addon_group_name_placeholder")} {...field} value={field.value ?? ""} />
+                    <Input placeholder={t("addon_group_name_placeholder")} {...field} value={field.value ?? ""} aria-invalid={nameIsTaken || undefined} />
                   </FormControl>
+                  {nameIsTaken && (
+                    <p role="alert" className="text-sm text-destructive" data-testid="addon-name-taken">
+                      {t("addon_group_name_taken")}
+                    </p>
+                  )}
                   <p className="text-xs text-gray-500">{t("addon_group_name_hint")}</p>
                   <FormMessage />
                 </FormItem>
@@ -475,8 +515,13 @@ export default function CreateOrEditAddOnsGroup({
                 <FormItem>
                   <FormLabel>{t("addon_group_name")}</FormLabel>
                   <FormControl>
-                    <Input placeholder={t("addon_group_name_placeholder")} {...field} value={field.value ?? ""} />
+                    <Input placeholder={t("addon_group_name_placeholder")} {...field} value={field.value ?? ""} aria-invalid={nameIsTaken || undefined} />
                   </FormControl>
+                  {nameIsTaken && (
+                    <p role="alert" className="text-sm text-destructive" data-testid="addon-name-taken">
+                      {t("addon_group_name_taken")}
+                    </p>
+                  )}
                   <p className="text-xs text-gray-500">{t("addon_group_name_hint")}</p>
                   <FormMessage />
                 </FormItem>
@@ -683,11 +728,10 @@ export default function CreateOrEditAddOnsGroup({
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-1">
-                          {/* Arrange by hand — only when creating: the API keeps
-                              the order sent on create, but an update doesn't
-                              reorder (plan.md §11.7). Moving one turns A→Z off. */}
-                          {!isEdit && (
-                            <>
+                          {/* Arrange by hand. On create the order sent is kept; on
+                              edit it is saved with the reorder endpoint (5 Dec
+                              2026). Moving one turns A→Z off. */}
+                          <>
                               <button
                                 type="button"
                                 disabled={index === 0}
@@ -716,8 +760,7 @@ export default function CreateOrEditAddOnsGroup({
                               >
                                 <ArrowDown className="h-4 w-4" />
                               </button>
-                            </>
-                          )}
+                          </>
                           <button
                             type="button"
                             onClick={() => startEdit(index)}
@@ -859,7 +902,7 @@ export default function CreateOrEditAddOnsGroup({
                 form="creatAddOnsForm"
                 // An option still open for editing must be saved or cancelled
                 // first, or its changes would be silently left out.
-                disabled={isSubmitting || editingIndex !== null || titleIsTaken}
+                disabled={isSubmitting || editingIndex !== null || nameIsTaken}
               >
                 {actionType === "clone" ? t("addon_clone") : actionType === "create" ? t("create") : t("update")}
               </Button>
