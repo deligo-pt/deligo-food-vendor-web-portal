@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-import { Copy, Edit, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Copy, Edit, Plus, Trash2 } from "lucide-react";
 
 import AddOptionsForm from "@/src/components/Dashboard/AddOns/AddOptionsForm";
 import CreateOrEditAddOnsGroup from "@/src/components/Dashboard/AddOns/CreateOrEditAddOnsGroup";
@@ -72,6 +72,10 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
   // list that comes back stale after the save can't flip the switch back.
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState<Record<string, boolean>>({});
+  // Open groups (5 Dec 2026): every group starts closed, like the customer's
+  // extras; its header opens and closes it.
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const toggleGroup = (id: string) => setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   /** Flip at once, save, and flip back with a message if saving fails. */
   const saveStatus = async (
     key: string,
@@ -219,7 +223,20 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
                         {/* GROUP HEADER: name and details, buttons on the right
                             (under them on phones). */}
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                          <div className="min-w-0">
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            aria-expanded={!!openGroups[group._id]}
+                            data-testid="addon-group-toggle"
+                            onClick={() => toggleGroup(group._id)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                toggleGroup(group._id);
+                              }
+                            }}
+                            className="min-w-0 cursor-pointer select-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#DC3173]/40"
+                          >
                             <h2 className="text-xl font-bold leading-7 text-gray-900 wrap-anywhere">
                               {/* The vendor's own name; the title when it has none. */}
                               {groupLabel(group, lang)}
@@ -250,6 +267,11 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
                                 data-testid="addon-group-status"
                               >
                                 {groupActive(group) ? t("addon_active") : t("addon_inactive")}
+                              </span>
+                              <span aria-hidden className="text-gray-300">·</span>
+                              <span>
+                                {group.options.length}{" "}
+                                {t((group.options.length) === 1 ? "addon_option_one" : "addon_options_count")}
                               </span>
                             </p>
                           </div>
@@ -288,9 +310,27 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
                             >
                               <Trash2 size={16} /> {t("addon_group_delete")}
                             </Button>
+                            {/* Open / close the group's options (5 Dec 2026). */}
+                            <Button
+                              onClick={() => toggleGroup(group._id)}
+                              variant="outline"
+                              size="icon"
+                              aria-expanded={!!openGroups[group._id]}
+                              aria-label={openGroups[group._id] ? t("addon_hide_options") : t("addon_show_options")}
+                              title={openGroups[group._id] ? t("addon_hide_options") : t("addon_show_options")}
+                              data-testid="addon-group-chevron"
+                              className="h-8 w-8"
+                            >
+                              <ChevronDown
+                                size={16}
+                                className={`transition-transform ${openGroups[group._id] ? "rotate-180" : ""}`}
+                              />
+                            </Button>
                           </div>
                         </div>
 
+                        {openGroups[group._id] && (
+                        <>
                         <div className="my-4 border-t" />
 
                         {/* A group that is off hides all its options from customers.
@@ -384,6 +424,8 @@ export default function AddOns({ addOnsResult, taxes, allGroups }: IProps) {
                             );
                           })}
                         </div>
+                        </>
+                        )}
                       </div>
                     </div>
                   </CardContent>

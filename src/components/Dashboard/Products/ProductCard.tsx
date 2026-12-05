@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Check, Clock, ShoppingBag, Star, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import ProductPhotoMarks from "@/src/components/Dashboard/Products/ProductPhotoMarks";
 import { getProductImage } from "@/src/consts/product.const";
 import { displayCurrency } from "@/src/utils/currency";
 
@@ -134,15 +135,8 @@ export default function ProductCard({
         >
           {product.isDeleted ? "DELETED" : product.meta.status}
         </div>
-        {/* SDR: this product carries the container deposit. */}
-        {product.sdr?.applicable && (
-          <div
-            className="absolute bottom-2 left-2 z-[2] text-xs font-semibold px-2 py-1 rounded-md bg-sky-100 text-sky-800"
-            title={t("sdr_container_deposit")}
-          >
-            SDR
-          </div>
-        )}
+        {/* SDR, "2×1" offer and "Add-ons": the customer's signs (5 Dec 2026). */}
+        <ProductPhotoMarks product={product} t={t} />
         {/* `> 0`, not truthiness: a discount of 0 rendered a stray "0" here. */}
         {Number(product?.pricing?.discount) > 0 && <div
           className={`absolute top-2 right-2 z-[2] text-xs font-medium px-2 py-1 rounded-md bg-[#DC3173] text-white`}
@@ -182,8 +176,8 @@ export default function ProductCard({
           {product.description?.[lang]}
         </p>
 
-        {/* Price + VAT. VAT sits beside the price as "VAT 23%" only (3 Dec 2026);
-            it used to have its own line, "Inc. VAT 23% (0,32 €)". */}
+        {/* Price left, VAT at the right end of the row as "VAT 23%" only
+            (5 Dec 2026; beside the price since 3 Dec). */}
         <div className="mb-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-baseline gap-2">
@@ -202,23 +196,24 @@ export default function ProductCard({
                   &nbsp;{displayCurrency(product.pricing.currency)}
                 </span>
               ) : null}
+            </div>
 
-              {/* VAT beside the price, rate only (3 Dec 2026). */}
+            <div className="flex shrink-0 items-center gap-1.5">
+              {product.stock?.availabilityStatus && (
+                <div
+                  className={`shrink-0 text-xs px-2 py-1 rounded-full ${availabilityColors[product.stock.availabilityStatus]
+                    }`}
+                >
+                  {product.stock.availabilityStatus}
+                </div>
+              )}
+
               {hasTax && taxPercentage !== null && taxPercentage !== undefined && (
-                <span className="shrink-0 whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-700">
+                <span className="whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-700">
                   {t("vat")} {taxPercentage}%
                 </span>
               )}
             </div>
-
-            {product.stock?.availabilityStatus && (
-              <div
-                className={`shrink-0 text-xs px-2 py-1 rounded-full ${availabilityColors[product.stock.availabilityStatus]
-                  }`}
-              >
-                {product.stock.availabilityStatus}
-              </div>
-            )}
           </div>
         </div>
 
