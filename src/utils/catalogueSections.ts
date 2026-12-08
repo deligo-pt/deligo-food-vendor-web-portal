@@ -61,13 +61,25 @@ export function tabOf(filters: TCatalogueFilters): TItemsTab {
 }
 
 /** The query every products request on this page carries, filters included. */
+/**
+ * The sort with `_id` as a tie-breaker. Products made by one import share a
+ * `createdAt` (and many share a price or name), and the API then pages them
+ * in no fixed order: on the test API (8 Dec 2026) STARTERS' 48 products came
+ * back as 46 — two twice, two never — so the list and "Select all" missed
+ * them. `-createdAt -_id`, `name _id`, `pricing.price _id`… all return 48 of 48.
+ */
+export function stableSort(sortBy?: string): string {
+  const base = (sortBy || "-createdAt").trim();
+  return /(^|\s)-?_id(\s|$)/.test(base) ? base : `${base} -_id`;
+}
+
 export function catalogueQuery(
   filters: TCatalogueFilters,
   extra: Record<string, string | number>,
 ): Record<string, string | number> {
   return {
     ...extra,
-    ...(filters.sortBy ? { sortBy: filters.sortBy } : {}),
+    sortBy: stableSort(filters.sortBy),
     ...(filters.searchTerm ? { searchTerm: filters.searchTerm } : {}),
     ...(filters.availability ? { "stock.availabilityStatus": filters.availability } : {}),
     // Checked live (16 Oct 2026): `sdr.applicable=true` returns exactly the

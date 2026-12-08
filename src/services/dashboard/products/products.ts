@@ -162,7 +162,9 @@ export const getEveryProductCode = async (): Promise<{ success: boolean; codes: 
   const PAGE_SIZE = 500;
   const readPage = (page: number) =>
     catchAsync<TProduct[]>(async () => {
-      const params = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(page), fields: "productId" });
+      // `_id` order: the default (createdAt) ties on imported products and pages
+      // then overlap, so some codes would be read twice and others never.
+      const params = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(page), fields: "productId", sortBy: "_id" });
       const response = await serverFetch.get(`/products?${params.toString()}`, {
         next: { tags: ["products"] },
       });
