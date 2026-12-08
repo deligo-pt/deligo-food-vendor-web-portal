@@ -25,10 +25,11 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import ImportJobPanel from "./ImportJobPanel";
 import SheetEditor, { type TSheetCategory, type TSheetLoad } from "./SheetEditor";
-import { MAX_SHEET_ROWS, readSimpleSheet, simpleTemplateCsv, type TSheetLang } from "@/src/utils/productSheet";
+import { MAX_SHEET_ROWS, readSimpleSheet, simpleTemplateCsv, simpleTemplateXlsx, type TSheetLang } from "@/src/utils/productSheet";
+import { fillVatFromCategoryType, typeForCategory } from "@/src/utils/importCategories";
 import { translateSheet } from "@/src/utils/sheetTranslate";
 import { requestTranslations } from "@/src/utils/translation/translationObject";
-import { downloadText, forgetJob, readSavedJob, saveJob } from "./importStorage";
+import { downloadBlob, downloadText, forgetJob, readSavedJob, saveJob } from "./importStorage";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -56,7 +57,10 @@ export default function ProductImport({ vendorKey, isRestaurant, categories, tax
   const { t, lang } = useTranslation();
   const [mode, setMode] = useState<"file" | "editor">("file");
   const [editorLoad, setEditorLoad] = useState<TSheetLoad | null>(null);
-  const categoryNames = categories.map((c) => (lang === "pt" ? c.namePt || c.nameEn : c.nameEn || c.namePt));
+  // Switched-off categories come too (a Categories sheet may reuse one, D3);
+  // only the active ones are listed and offered.
+  const activeCategories = categories.filter((c) => c.isActive !== false);
+  const categoryNames = activeCategories.map((c) => (lang === "pt" ? c.namePt || c.nameEn : c.nameEn || c.namePt));
   const [jobId, setJobId] = useState<string | null>(null);
   const [checkedSaved, setCheckedSaved] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -92,9 +96,20 @@ export default function ProductImport({ vendorKey, isRestaurant, categories, tax
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  const downloadTemplate = () => {
-    const category = categories[0] && (fileLang === "pt" ? categories[0].namePt || categories[0].nameEn : categories[0].nameEn || categories[0].namePt);
-    const csv = simpleTemplateCsv({ lang: fileLang, isRestaurant, category, taxRate: taxRates[0] });
+  /** Import v3: one Excel file, Categories then Products (plan C1). */
+  const downloadTemplate = async () => {
+    try {
+      const blob = await simpleTemplateXlsx({ lang: fileLang, isRestaurant, taxRates });
+      downloadBlob(blob, fileLang === "pt" ? "modelo-importacao-produtos.xlsx" : "product-import-template.xlsx");
+    } catch (error) {
+      console.error("Building the Excel template failed:", error);
+      toast.error(t("sheet_file_unreadable"));
+    }
+  };
+
+  /** One sheet: new categories get Food / Drinks in `category_type`. */
+  const downloadCsvTemplate = () => {
+    const csv = simpleTemplateCsv({ lang: fileLang, isRestaurant, taxRates });
     downloadText(csv, fileLang === "pt" ? "modelo-importacao-produtos.csv" : "product-import-template.csv");
   };
 
@@ -128,11 +143,20 @@ export default function ProductImport({ vendorKey, isRestaurant, categories, tax
         return false;
       }
 
+      // D4: an empty VAT follows the category's type (the vendor's own
+      // category's type wins over the file's, D2).
+      const vat = fillVatFromCategoryType(
+        sheet.products,
+        (name) => typeForCategory(name, sheet.categories, categories),
+        taxRates,
+      );
+
       setEditorLoad({
         id: Date.now(),
         kind: "review",
         from: fileLang,
-        products: sheet.products,
+        products: vat.products,
+        categories: sheet.categories,
         missing: [],
         error: null,
         translated: 0,
@@ -140,6 +164,7 @@ export default function ProductImport({ vendorKey, isRestaurant, categories, tax
       });
       setMode("editor");
       toast.success(countText(t, "import_ready", sheet.products.length));
+      if (vat.filled) toast.info(countText(t, "import_vat_from_type", vat.filled));
       return true;
     } catch (error) {
       if (controller.signal.aborted) toast.info(t("import_prepare_cancelled"));
@@ -339,11 +364,19 @@ export default function ProductImport({ vendorKey, isRestaurant, categories, tax
                   <Download className="h-4 w-4" aria-hidden />
                   {t("import_download_template")}
                 </button>
+                <button
+                  type="button"
+                  onClick={downloadCsvTemplate}
+                  className="mt-1.5 block text-xs font-medium text-[#DC3173] hover:underline"
+                >
+                  {t("import_template_csv")}
+                </button>
               </Step>
-              <Step n={2}>{t("import_step_required")}</Step>
-              <Step n={3}>{t("import_step_category")}</Step>
-              <Step n={4}>{t("import_step_variations")}</Step>
-              <Step n={5}>{t("import_step_review")}</Step>
+              <Step n={2}>{t("import_step_categories")}</Step>
+              <Step n={3}>{t("import_step_required")}</Step>
+              <Step n={4}>{t("import_step_category")}</Step>
+              <Step n={5}>{t("import_step_variations")}</Step>
+              <Step n={6}>{t("import_step_review")}</Step>
             </ol>
 
             <div className="mt-5 space-y-3 border-t border-gray-100 pt-4 text-sm">

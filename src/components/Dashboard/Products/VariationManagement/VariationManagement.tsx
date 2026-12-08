@@ -13,7 +13,7 @@ import { TVariationSummary } from "@/src/utils/variationSummary";
 import { motion } from "framer-motion";
 import { Layers, Loader2, Package, Tag } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 
 interface IProps {
   productsData: { data: TProduct[]; meta?: TMeta };
@@ -28,6 +28,21 @@ export default function VariationManagement({ productsData, summary, vendor }: I
   // True while a button, search, filter, sort or page change loads its products.
   const { push, isPending: updatingList } = useListNavigation();
   const [isFiltering, startTransition] = useTransition();
+  const allProducts = productsData.data ?? [];
+
+  // Active / Inactive / All (sheet rows 36/39, 8 Dec 2026). Inactive products
+  // are not in Menu & Items, so they are badged and can be filtered out here.
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+  const isInactive = (p: TProduct) => p.meta?.status === "INACTIVE";
+  const statusCounts = {
+    ALL: allProducts.length,
+    ACTIVE: allProducts.filter((p) => !isInactive(p)).length,
+    INACTIVE: allProducts.filter(isInactive).length,
+  };
+  const products =
+    statusFilter === "ALL"
+      ? allProducts
+      : allProducts.filter((p) => (statusFilter === "INACTIVE") === isInactive(p));
 
   const sortOptions = [
     { label: t("newest_first"), value: "-createdAt" },
@@ -132,6 +147,29 @@ export default function VariationManagement({ productsData, summary, vendor }: I
               {count(summary?.options)}
             </span>
           </div>
+          {/* Status filter (sheet rows 36/39): every product is on the page,
+              so it filters here. Counts follow the search and buttons above. */}
+          <div className="ml-auto flex items-center gap-2">
+            <span className="text-sm text-gray-500">{t("vm_status_label")}:</span>
+            <div role="group" aria-label={t("vm_status_label")} className="flex rounded-lg border border-gray-200 bg-gray-50 p-0.5">
+              {(["ALL", "ACTIVE", "INACTIVE"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={statusFilter === value}
+                  onClick={() => setStatusFilter(value)}
+                  className={`rounded-md px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC3173]/40 ${
+                    statusFilter === value
+                      ? "bg-white font-semibold text-[#DC3173] shadow-sm"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  {t(value === "ALL" ? "vm_status_all" : value === "ACTIVE" ? "vm_status_active" : "vm_status_inactive")}{" "}
+                  <span className="text-xs opacity-70">({statusCounts[value]})</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </motion.div>
 
         {/* Sticky and without height: in view at any scroll, and nothing jumps */}
@@ -153,7 +191,7 @@ export default function VariationManagement({ productsData, summary, vendor }: I
               Every product is on the page, so a category is never split
               across pages. */}
           <CategoryGroups
-            products={productsData.data ?? []}
+            products={products}
             t={t}
             renderProduct={(product, index) => (
               <motion.div
@@ -169,6 +207,13 @@ export default function VariationManagement({ productsData, summary, vendor }: I
               </motion.div>
             )}
           />
+
+          {/* Nothing with the chosen status, but the list itself isn't empty. */}
+          {allProducts.length > 0 && statusFilter !== "ALL" && products.length === 0 && (
+            <p className="py-12 text-center text-sm text-gray-500">
+              {t("vm_no_products_for_status")}
+            </p>
+          )}
 
           {productsData.meta?.total === 0 && (
             <div className="text-center py-16">

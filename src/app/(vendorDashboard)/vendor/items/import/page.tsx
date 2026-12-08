@@ -23,7 +23,8 @@ export default async function ImportItemsPage() {
   };
 
   const [categories, vendor, taxes] = await Promise.all([
-    getAllProductCategoriesReq(),
+    // Switched-off ones too: a Categories sheet that names one reuses it (D3).
+    getAllProductCategoriesReq(undefined, { includeInactive: true }),
     getProfileData() as Promise<TVendor>,
     loadTaxes(),
   ]);
@@ -33,8 +34,13 @@ export default async function ImportItemsPage() {
       vendorKey={vendor?.userId ?? "vendor"}
       isRestaurant={vendor?.businessDetails?.businessTypeSlug === "restaurant"}
       categories={((categories?.data ?? []) as TProductCategory[])
-        .filter((c) => c?.isActive !== false && (c?.name?.en || c?.name?.pt))
-        .map((c) => ({ nameEn: c.name?.en ?? "", namePt: c.name?.pt ?? "" }))}
+        .filter((c) => c?.name?.en || c?.name?.pt)
+        .map((c) => ({
+          nameEn: c.name?.en ?? "",
+          namePt: c.name?.pt ?? "",
+          isActive: c.isActive !== false,
+          classification: c.classification ?? null,
+        }))}
       taxRates={Array.from(
         new Set(taxes.filter((tax) => tax.isActive !== false).map((tax) => Number(tax.taxRate))),
       ).sort((a, b) => b - a)}
