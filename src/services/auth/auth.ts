@@ -18,6 +18,8 @@ type TDeviceDetails = {
   deviceType: string;
   deviceName: string;
   userAgent: string;
+  /** Firebase Installation ID, the backend's push-device id. */
+  fid?: string;
 };
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api/v1"
@@ -171,8 +173,10 @@ export const clearSessionReq = async () => {
 };
 
 export const updateFcmTockenReq = async (data: {
-  token: string;
+  token?: string;
   deviceId: string;
+  /** Firebase Installation ID. `token` (legacy FCM token) is still sent for web push. */
+  fid?: string;
 }) => {
   return catchAsync<{ accessToken: string; refreshToken: string }>(async () => {
     return await serverRequest.post("/auth/update-fcm-token", {

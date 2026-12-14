@@ -2,6 +2,7 @@
 import { messaging } from "@/src/config/firebase";
 import { updateFcmTockenReq } from "@/src/services/auth/auth";
 import { getDeviceInfo } from "@/src/utils/getDeviceInfo";
+import { getFid } from "@/src/utils/fid";
 import { getToken } from "firebase/messaging";
 import { cleanupFirebaseDatabases } from "./firebaseDBCleanup";
 
@@ -79,24 +80,31 @@ export async function getFcmToken(): Promise<string | null> {
 //   });
 // }
 
-export async function updateFcmToken(token: string): Promise<void> {
+// What was last synced, as "fcmToken|fid". A new key (not the old token-only one) so
+// browsers that synced before FID support send their FID once.
+const SYNC_KEY = "deligo-vendor-push-sync";
+
+export async function updateFcmToken(token: string | null, fid: string | null): Promise<boolean> {
   try {
     const deviceInfo = await getDeviceInfo();
 
+    // FID is the backend's device id; the legacy FCM token is still needed to deliver web push.
     const result = await updateFcmTockenReq({
-      token,
       deviceId: deviceInfo.deviceId,
+      ...(fid && { fid }),
+      ...(token && { token }),
     });
 
     if (result.success) {
       console.log("FCM token updated successfully!");
-      return;
+      return true;
     }
 
     console.error("Failed to update FCM token:", result);
+    return false;
   } catch (err) {
     console.error("updateFcmToken failed:", err);
-    throw err;
+    return false;
   }
 }
 
@@ -107,15 +115,18 @@ export async function getAndSaveFcmToken(accessToken: string): Promise<void> {
       return;
     }
 
-    const token = await getFcmToken();
-    if (!token) return;
+    const [token, fid] = await Promise.all([getFcmToken(), getFid()]);
+    if (!token && !fid) return;
 
-    const savedToken = localStorage.getItem("deligo-vendor-fcm-token");
+    const current = `${token ?? ""}|${fid ?? ""}`;
 
-    // Only hit the update API if the token is actually new
-    if (token !== savedToken) {
-      await updateFcmToken(token);
-      localStorage.setItem("deligo-vendor-fcm-token", token);
+    // Only hit the update API if the token or FID is new. Remember it only once the
+    // backend has it, so a failed sync is retried on the next visit.
+    if (current !== localStorage.getItem(SYNC_KEY)) {
+      if (await updateFcmToken(token, fid)) {
+        localStorage.setItem(SYNC_KEY, current);
+        localStorage.removeItem("deligo-vendor-fcm-token");
+      }
     }
   } catch (fcmError) {
     console.error("Failed to update FCM token:", fcmError);
