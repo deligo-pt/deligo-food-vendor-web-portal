@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { isStoreLockError } from "@/src/utils/agreementErrors";
 import { messaging } from "@/src/config/firebase";
 import { updateFcmTockenReq } from "@/src/services/auth/auth";
 import { getDeviceInfo } from "@/src/utils/getDeviceInfo";
@@ -98,6 +99,14 @@ export async function updateFcmToken(token: string | null, fid: string | null): 
     if (result.success) {
       console.log("FCM token updated successfully!");
       return true;
+    }
+
+    // While the store is locked the backend refuses this too (seen 15 Dec 2026,
+    // although the guide lists Firebase-token updates as open). Not an error:
+    // the sync is retried on the next visit, after signing.
+    if (isStoreLockError(result)) {
+      console.warn("Push token not saved yet: the agreement must be signed first.");
+      return false;
     }
 
     console.error("Failed to update FCM token:", result);

@@ -34,6 +34,7 @@ import {
   UserIcon,
 } from "lucide-react";
 import AgreementHistory from "./AgreementHistory";
+import MyCommercialTerms from "./MyCommercialTerms";
 import WeeklyScheduleSummary from "@/src/components/Schedule/WeeklyScheduleSummary";
 import Link from "next/link";
 import { IAgreement, IAgreementsResponse } from "@/src/types/agreement.type";
@@ -184,11 +185,11 @@ export default function Profile({ vendor, agreementsData, currentAgreement }: IP
         </motion.div>
 
         {/* re sign agreement button */}
-        {(currentAgreement && currentAgreement?.status) && <div className="mb-4 flex flex-row justify-end items-center">
+        {(currentAgreement?.status && currentAgreement.status !== "SIGNED") && <div className="mb-4 flex flex-row justify-end items-center">
           <Button type="button" disabled={isRedirecting} className="bg-[#DC3173] text-white" variant="outline" onClick={() => {
             setTimeout(() => {
               setIsRedirecting(true);
-              router.push('/vendor/profile/re-sign-agreement');
+              router.push('/vendor/agreement');
               setIsRedirecting(false);
             }, 1000)
           }}>
@@ -391,6 +392,11 @@ export default function Profile({ vendor, agreementsData, currentAgreement }: IP
               />
             </div>
           </ProfileSection>
+
+          {/* Signed terms (rank, commission, minimum discount) */}
+          <div className="lg:col-span-2">
+            <MyCommercialTerms vendor={vendor} />
+          </div>
 
           {/* Agreements Section */}
           {vendor?.role === "VENDOR" && <div className="lg:col-span-2">

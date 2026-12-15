@@ -107,7 +107,7 @@ export default function AgreementHistory({ agreementsData }: IAgreementsProps) {
                                     <span className="text-gray-400 block">{t("payment_option") || "Payment Option"}:</span>
                                     <span className="font-medium text-gray-800 flex items-center gap-1 mt-0.5">
                                         <CreditCardIcon className="w-3 h-3 text-[#DC3173]" />
-                                        {item.posPaymentOption === "MONTHLY_RENTAL" ? "Monthly" : "Three Installments"}
+                                        {posOptionLabel(item.posPaymentOption, t)}
                                     </span>
                                 </div>
                                 {item.versionNumber && (
@@ -174,4 +174,14 @@ export default function AgreementHistory({ agreementsData }: IAgreementsProps) {
             )}
         </ProfileSection>
     );
+}
+
+/** Every plan an old or new agreement may carry; none = no POS device. */
+function posOptionLabel(option: string | null | undefined, t: (key: string) => string) {
+    switch (option) {
+        case "MONTHLY_RENTAL": return t("pos_opt_monthly_rental");
+        case "TEN_INSTALLMENTS": return t("pos_opt_ten_installments");
+        case "THREE_INSTALLMENTS": return t("pos_opt_three_installments");
+        default: return t("pos_opt_no");
+    }
 }

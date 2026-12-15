@@ -129,6 +129,9 @@ export default function TopbarIcons({ vendor, place }: IProps) {
   // topbar is part of the layout and survives the page change after signing,
   // so without this the notice stayed until a full reload.
   const showsAgreement = place === "desktop" && onScreen;
+  // `/agreements/current` is null once everything is signed; a SIGNED one
+  // needs nothing either.
+  const needsSign = !!agreeVersion?.status && agreeVersion.status !== "SIGNED";
   useEffect(() => {
     if (!showsAgreement) return;
     let alive = true;
@@ -158,10 +161,14 @@ export default function TopbarIcons({ vendor, place }: IProps) {
           group beside the store name, language, SOS, bell and avatar, and
           pushed the bar ~244px past the edge (audit, 7 Oct 2026). Below `xl`
           the same prompt is in the profile menu. */}
-      {agreeVersion?.status && (
-        <p className="hidden xl:block max-w-[28rem] truncate text-[#DC3173] italic font-semibold">
-          {t("please_visit_profile_page")}
-        </p>
+      {needsSign && (
+        <button
+          type="button"
+          onClick={() => router.push("/vendor/agreement")}
+          className="hidden xl:inline-flex max-w-[28rem] items-center gap-1.5 truncate rounded-full bg-[#DC3173]/10 px-3 py-1.5 text-sm font-semibold text-[#DC3173] hover:bg-[#DC3173]/15"
+        >
+          {t("topbar_sign_agreement")}
+        </button>
       )}
       {/* Language */}
       <div className="relative z-1002">
@@ -240,7 +247,7 @@ export default function TopbarIcons({ vendor, place }: IProps) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.98 }}
               transition={{ duration: 0.14 }}
-              className={`absolute right-0 mt-2 ${agreeVersion?.status ? "w-60 xl:w-44" : "w-44"} bg-white border border-pink-100 rounded-xl shadow-xl overflow-hidden z-4000`}
+              className={`absolute right-0 mt-2 ${needsSign ? "w-60 xl:w-44" : "w-44"} bg-white border border-pink-100 rounded-xl shadow-xl overflow-hidden z-4000`}
             >
               <button
                 className="w-full px-4 py-3 flex items-center gap-2 text-gray-700 hover:bg-pink-50"
@@ -255,15 +262,15 @@ export default function TopbarIcons({ vendor, place }: IProps) {
               <div className="border-t border-pink-50" />
 
               {/* The agreement prompt where the header can't fit it (below `xl`). */}
-              {agreeVersion?.status && (
+              {needsSign && (
                 <button
-                  className="xl:hidden w-full px-4 py-3 text-left text-sm font-semibold italic text-[#DC3173] hover:bg-pink-50 border-t border-pink-50"
+                  className="xl:hidden w-full px-4 py-3 text-left text-sm font-semibold text-[#DC3173] hover:bg-pink-50 border-t border-pink-50"
                   onClick={() => {
                     setProfileOpen(false);
-                    router.push("/vendor/profile");
+                    router.push("/vendor/agreement");
                   }}
                 >
-                  {t("please_visit_profile_page")}
+                  {t("topbar_sign_agreement")}
                 </button>
               )}
 

@@ -20,6 +20,7 @@ import {
     copyBlockedReason,
     describeCopyResult,
 } from "@/src/utils/productCopy";
+import { MIN_DISCOUNT_ERRORS } from "@/src/utils/minDiscount";
 
 interface Props {
     open: boolean;
@@ -105,6 +106,17 @@ export default function CopyToBranchDialog({
             const result = await copyProductsToBranchesReq(input);
 
             if (!result?.success) {
+                // Rank minimum (guide §3.7): checked against each target
+                // branch's own minimum, all-or-nothing; the message lists
+                // "PROD-… (min N%)".
+                if ((result?.data as { errorKey?: string } | undefined)?.errorKey === MIN_DISCOUNT_ERRORS.bulk) {
+                    toast.error(t("bulk_min_discount_failed_copy"), {
+                        id: toastId,
+                        description: result?.message,
+                        duration: 15000,
+                    });
+                    return;
+                }
                 toast.error(result?.message || t("copy_failed"), { id: toastId });
                 return;
             }

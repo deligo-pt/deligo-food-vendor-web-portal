@@ -1,3 +1,5 @@
+import { TAgreedTerms, TOnboardingStep, TPendingAgreement, TPosPaymentDecision } from "./vendor-rank.type";
+import { TPosPaymentOption } from "./agreement.type";
 import { USER_STATUS } from "@/src/consts/user.const";
 
 /**
@@ -194,6 +196,34 @@ export type TVendor = {
   submittedForApprovalAt?: Date | string;
   approvedOrRejectedOrBlockedAt?: Date | string;
   parentVendorId?: string;
+
+  // Ranks & agreement (FRONTEND_VENDOR_RANKS_AND_AGREEMENT_GUIDE §3.5, Dec 2026)
+  /** Which screen the account belongs on; absent when blocked. */
+  onboardingStep?: TOnboardingStep;
+  /** True while an unsigned/outdated agreement locks the store (writes and orders answer 403). */
+  resignRequired?: boolean;
+  rankId?: string | null;
+  rankAssignedAt?: string | null;
+  /** What binds the vendor today; only signing writes it. */
+  agreedTerms?: TAgreedTerms | null;
+  /** New rank terms to sign; the store keeps working meanwhile. */
+  hasPendingRankAgreement?: boolean;
+  pendingAgreement?: TPendingAgreement | null;
+  /** Platform switch, sent on `/profile` to VENDOR and SUB_VENDOR. */
+  isMinProductDiscountEnabled?: boolean;
+  /** Latest agreement summary on the profile. */
+  agreement?: {
+    agreementId: string;
+    status: string;
+    pdfPath?: string;
+    versionNumber?: number;
+    signedAt?: string;
+  } | null;
+  // POS device decision (made once, at first signing)
+  posPaymentDecision?: TPosPaymentDecision | null;
+  /** `THREE_INSTALLMENTS` only on old accounts. */
+  posPaymentOption?: TPosPaymentOption | null;
+  posPaymentDecidedAt?: string | null;
 
   createdAt: Date | string;
   updatedAt: Date | string;

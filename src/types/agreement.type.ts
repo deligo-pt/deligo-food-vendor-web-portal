@@ -1,9 +1,11 @@
 import { TMeta } from "./index";
+import { TRankTerms } from "./vendor-rank.type";
 
 export type TAgreementStatus = "UNSIGNED" | "PARTY_SIGNED" | "SIGNED" | "PENDING" | "REJECTED";
 export type TPartySignatureMethod = "UPLOADED" | "DRAWN";
 export type TPartySignatoryType = "AUTHORIZED_REPRESENTATIVE" | "SELF";
-export type TPosPaymentOption = "MONTHLY_RENTAL" | "THREE_INSTALLMENTS";
+/** `THREE_INSTALLMENTS` is legacy: shown on old agreements, refused as a new choice. */
+export type TPosPaymentOption = "MONTHLY_RENTAL" | "TEN_INSTALLMENTS" | "THREE_INSTALLMENTS";
 
 export interface IAgreementUserRef {
     _id: string;
@@ -42,7 +44,13 @@ export interface IAgreement {
     signedPdfPath: string;
     status: TAgreementStatus;
     versionNumber?: number;
-    posPaymentOption: TPosPaymentOption;
+    posPaymentOption: TPosPaymentOption | null;
+    /** Offered rank terms (`null` when no rank is assigned yet). */
+    rankTerms?: TRankTerms | null;
+    termsRevision?: number;
+    /** Vendor agreements only: true once the POS decision was made (and always for branches). */
+    hasPosPaymentDecision?: boolean;
+    agreementVersionId?: string;
     signedAt: string;
     deligoSignedAt: string | null;
     emailedAt: string | null;

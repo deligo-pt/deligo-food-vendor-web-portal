@@ -1,21 +1,9 @@
-import AgreementViewer from "@/src/components/BecomeVendor/AgreementViewer";
-import { getSingleAgreement } from "@/src/services/becomeVendor/become-vendor";
-import { getDecodedToken } from "@/src/utils/getDecodedToken";
+import { redirect } from "next/navigation";
 
-interface IProps {
-    searchParams: Promise<{ agreementId: string }>;
+/**
+ * Old sign-up step. Vendors now sign after approval, on `/vendor/agreement`
+ * (the server answers AGREEMENT_AVAILABLE_AFTER_APPROVAL before that).
+ */
+export default function OldAgreementStepPage() {
+  redirect("/become-vendor/registration-status");
 }
-
-const AgreementSignPage = async ({ searchParams }: IProps) => {
-    const agreementId = (await searchParams).agreementId || "";
-    const data = await getSingleAgreement(agreementId);
-    const decoded = await getDecodedToken();
-
-    return (
-        <div>
-            <AgreementViewer agreement={data?.data} vendorId={decoded?.userId} />
-        </div>
-    );
-};
-
-export default AgreementSignPage;

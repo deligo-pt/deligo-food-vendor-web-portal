@@ -1,5 +1,6 @@
 "use server";
 
+import { TSignAgreementPayload } from "@/src/types/vendor-rank.type";
 import { serverFetch, serverRequest } from "@/lib/serverFetch";
 import { TVendor } from "@/src/types/vendor.type";
 import { catchAsync } from "@/src/utils/catchAsync";
@@ -64,7 +65,8 @@ export const createAgreement = async (id: string, data: Partial<TVendorAgreement
 
 
 // sign agreement
-export const signAgreement = async (id: string, data: Record<string, string>) => {
+// Postman: 02. Vendor & Sub-Vendor Panel > 01. Onboarding & Account Setup > 9. Sign Agreement
+export const signAgreement = async (id: string, data: TSignAgreementPayload) => {
   const result = await catchAsync(async () => {
     const res = await serverFetch.post(`/agreements/${id}/sign`, {
       headers: {

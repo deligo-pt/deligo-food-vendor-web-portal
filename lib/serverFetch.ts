@@ -3,9 +3,37 @@ import axios, { AxiosError, AxiosRequestConfig } from "axios";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { revalidateTag } from "next/cache";
+import { STORE_LOCK_COOKIE, STORE_LOCK_KEYS } from "@/src/consts/agreement.const";
+import { CACHE_TAGS } from "@/src/consts/cache.const";
 
 const backendUrl =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api/v1";
+
+/**
+ * The one place that notices "store locked until the agreement is signed"
+ * (403 `AGREEMENT_RESIGN_REQUIRED` / `BRANCH_PARENT_AGREEMENT_REQUIRED`,
+ * guide §3.6). It leaves a short-lived cookie that `StoreLockNotice` turns
+ * into a dialog, and drops the cached profile so the agreement gate sees the
+ * new `onboardingStep`. Cookies can only be written from a Server Action or
+ * Route Handler; during a page render the write is skipped (the gate covers
+ * that case).
+ */
+/** Background calls the vendor did not ask for: never worth a dialog. */
+const QUIET_LOCK_PATHS = ["/auth/update-fcm-token"];
+
+async function noteStoreLock(status: number | undefined, body: any, url = "") {
+  if (status !== 403) return;
+  if (QUIET_LOCK_PATHS.some((path) => url.startsWith(path))) return;
+  const key = body?.errorKey;
+  if (!(STORE_LOCK_KEYS as readonly string[]).includes(key)) return;
+  try {
+    (await cookies()).set(STORE_LOCK_COOKIE, key, { path: "/", maxAge: 300, sameSite: "lax" });
+    revalidateTag(CACHE_TAGS.profile, { expire: 0 });
+  } catch {
+    // Rendering a page: cookies are read-only there.
+  }
+}
 
 const axiosInstance = axios.create({
   baseURL: backendUrl,
@@ -49,6 +77,8 @@ export const serverRequestHelper = async (
     const err = error as AxiosError;
 
     const respData = err.response?.data as any;
+
+    await noteStoreLock(err.response?.status, respData, url);
 
     if (respData?.err?.statusCode === 401 && respData?.message === 'You have been logged out from this device. Please log in again.') {
       console.log("Unauthorized! Redirecting to login...");
@@ -102,6 +132,8 @@ export const serverCachedGet = async (
   });
 
   const body = await res.json().catch(() => null);
+
+  await noteStoreLock(res.status, body, url);
 
   if (res.status === 401 && body?.message === 'You have been logged out from this device. Please log in again.') {
     console.log("Unauthorized! Redirecting to login...");
@@ -184,6 +216,10 @@ async function serverFetchHelper(
     if (response.status === 401) {
       console.log("Unauthorized! Redirecting to login...");
       redirect("/?clearSession=true");
+    }
+
+    if (response.status === 403) {
+      await noteStoreLock(403, await response.clone().json().catch(() => null), endPoint);
     }
 
     return response;
