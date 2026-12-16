@@ -64,6 +64,8 @@ const CODE_TO_FIELD: Record<string, TProductFormField> = {
   NOT_FOUND_MESSAGE: "taxId",
   INVALID_ADDON_GROUPS: "addonGroups",
   VARIATION_STOCK_NOT_ALLOWED_FOR_RESTAURANTS: "variations",
+  // Rank minimum (guide §3.7): the server message carries the minimum.
+  PRODUCT_DISCOUNT_BELOW_RANK_MINIMUM: "discount",
 };
 
 /** Form field for a backend path, or `null` when it has none. */

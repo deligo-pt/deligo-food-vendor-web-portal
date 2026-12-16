@@ -387,6 +387,12 @@ export type TSheetContext = {
   /** Active VAT percentages. */
   taxRates: Set<number>;
   isRestaurant: boolean;
+  /**
+   * The rank's minimum PERCENTAGE discount while the platform switch is on
+   * (`minDiscountFor`), else null. An empty cell is fine: the server puts in
+   * the minimum. FLAT is never checked.
+   */
+  minPercentDiscount?: number | null;
 };
 
 /**
@@ -453,6 +459,8 @@ export function validateSheetProduct(p: TSheetProduct, ctx: TSheetContext): TShe
     const discount = parseSheetNumber(p.discount);
     if (Number.isNaN(discount) || discount < 0) errors.discount = "sheet_err_number";
     else if (p.discountType !== "FLAT" && discount > 100) errors.discount = "sheet_err_discount_range";
+    else if (p.discountType !== "FLAT" && ctx.minPercentDiscount && discount < ctx.minPercentDiscount)
+      errors.discount = "sheet_err_discount_min";
   }
 
   // Restaurants: stock cells are hidden and never sent, so nothing to check.

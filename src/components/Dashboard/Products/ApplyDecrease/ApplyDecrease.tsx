@@ -18,6 +18,8 @@ import { applyIncreaseDecrease } from '@/src/services/dashboard/products/product
 import { isActiveProduct } from '@/src/utils/offerProducts';
 import { displayCurrency } from "@/src/utils/currency";
 import ProductThumb from "@/src/components/Dashboard/Products/ProductThumb";
+import { useMinDiscountRule } from "@/src/hooks/use-min-discount";
+import { MIN_DISCOUNT_ERRORS, minDiscountFor } from "@/src/utils/minDiscount";
 
 type Props = {
     products: TProduct[];
@@ -27,6 +29,12 @@ type Props = {
 const ApplyDecrease = ({ products, productCategries }: Props) => {
     const { t } = useTranslation();
     const router = useRouter();
+    // Rank minimum (guide §3.7): DECREASE sets a PERCENTAGE product's discount
+    // to exactly this percentage, so it must be at least the minimum. FLAT
+    // products only grow and are not checked.
+    // (The page lists PERCENTAGE products only, so every selected one counts.)
+    const minDiscountRule = useMinDiscountRule();
+    const minDiscount = minDiscountFor(minDiscountRule, "PERCENTAGE");
 
     const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
     const [percentage, setPercentage] = useState<string>('');
@@ -130,6 +138,10 @@ const ApplyDecrease = ({ products, productCategries }: Props) => {
             toast.error('Please select at least one product');
             return;
         }
+        if (minDiscount !== null && numericPercentage < minDiscount) {
+            toast.error(t('decrease_below_min').replaceAll('{min}', String(minDiscount)));
+            return;
+        }
 
         const toastId = toast.loading("Applying...");
 
@@ -149,6 +161,16 @@ const ApplyDecrease = ({ products, productCategries }: Props) => {
                 setSelectedProductIds([]);
                 // The preview depends on the saved discount, so load the new one.
                 router.refresh();
+                return;
+            }
+
+            // All-or-nothing: the message lists "PROD-… (min N%)" and nothing changed.
+            if (result?.data?.errorKey === MIN_DISCOUNT_ERRORS.bulk) {
+                toast.error(t('bulk_min_discount_failed'), {
+                    id: toastId,
+                    description: result.message,
+                    duration: 15000,
+                });
                 return;
             }
 
@@ -221,6 +243,11 @@ const ApplyDecrease = ({ products, productCategries }: Props) => {
                                 : `${t('apply') || 'Apply'} (${selectedProductIds.length})`}
                         </Button>
                     </div>
+                    {minDiscount !== null && (
+                        <p className="mt-3 text-xs text-gray-500">
+                            {t('decrease_min_hint').replaceAll('{min}', String(minDiscount))}
+                        </p>
+                    )}
                 </CardContent>
             </Card>
 

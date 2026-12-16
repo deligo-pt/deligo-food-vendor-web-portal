@@ -1,8 +1,8 @@
 "use server";
 
-import { serverCachedGet, serverFetch } from "@/lib/serverFetch";
+import { serverCachedGet, serverFetch, serverRequest } from "@/lib/serverFetch";
+import { NO_MIN_DISCOUNT, TMinDiscountRule } from "@/src/utils/minDiscount";
 import { CACHE_SECONDS, CACHE_TAGS } from "@/src/consts/cache.const";
-import { USER_ROLE } from "@/src/consts/user.const";
 import { cache } from "react";
 import { TVendor } from "@/src/types/vendor.type";
 import { catchAsync } from "@/src/utils/catchAsync";
@@ -33,21 +33,22 @@ import { getDecodedToken } from "@/src/utils/getDecodedToken";
  * It is wrapped rather than exported directly, because a `"use server"` file
  * may only export plain async functions.
  *
- * A branch goes straight to `/vendors/{userId}`. `/profile` would only answer
- * 403, and a 403 is never cached, so it would cost a wasted call every time.
+ * Update 15 Dec 2026: `/profile` serves branches again, so everyone asks it
+ * first; the 403 above no longer happens.
  */
 const PROFILE_CACHE = { revalidate: CACHE_SECONDS.profile, tags: [CACHE_TAGS.profile] };
 
 const loadProfile = cache(async () => {
   const decoded = await getDecodedToken();
 
-  if (decoded?.role !== USER_ROLE.SUB_VENDOR) {
-    const result = await catchAsync<TVendor>(async () => {
-      return await serverCachedGet("/profile", PROFILE_CACHE);
-    });
+  // Branches too since Dec 2026: `/profile` answers 200 for SUB_VENDOR again
+  // (checked 15 Dec 2026 with SV-53OR1HUY) and is the only place with
+  // `isMinProductDiscountEnabled`. `/vendors/{userId}` stays as the fallback.
+  const result = await catchAsync<TVendor>(async () => {
+    return await serverCachedGet("/profile", PROFILE_CACHE);
+  });
 
-    if (result?.success) return result.data;
-  }
+  if (result?.success) return result.data;
 
   if (!decoded?.userId) return {};
 
@@ -71,4 +72,22 @@ export const getVendorDetails = async (userId: string) => {
   });
 
   return result;
+};
+
+/**
+ * The minimum-discount rule, read fresh (no cache) each time a product form
+ * opens, because the admin can switch it at any moment (guide §3.5:
+ * "refresh the profile when the product form opens"). A failure means
+ * "no client check": the server still enforces it.
+ *
+ * Postman: Deligo Server (Panel-Wise) > 02. Vendor & Sub-Vendor Panel >
+ * 01. Onboarding & Account Setup > 3. Get My Profile
+ */
+export const getMinDiscountRuleReq = async (): Promise<TMinDiscountRule> => {
+  const result = await catchAsync<TVendor>(async () => await serverRequest.get("/profile"));
+  if (!result?.success || !result.data) return NO_MIN_DISCOUNT;
+  return {
+    enabled: result.data.isMinProductDiscountEnabled === true,
+    min: Number(result.data.agreedTerms?.minProductDiscount) || 0,
+  };
 };

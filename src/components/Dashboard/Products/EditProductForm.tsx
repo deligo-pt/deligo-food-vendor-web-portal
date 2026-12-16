@@ -64,6 +64,8 @@ import DeligoMetadata, { type TTwoForOneInfo } from "./DeligoMetadata";
 import { createTwoForOneReq, getTwoForOneStateReq, removeTwoForOneReq } from "@/src/services/dashboard/offers/offers";
 import TitleHeader from "../../TitleHeader/TitleHeader";
 import { applyKind, useCategoryKind } from "./useCategoryKind";
+import { useMinDiscountRule } from "@/src/hooks/use-min-discount";
+import { isBelowMinDiscount, MIN_DISCOUNT_ERRORS, minDiscountFor } from "@/src/utils/minDiscount";
 
 type FormData = z.infer<typeof productValidation>;
 
@@ -270,7 +272,32 @@ export function EditProductForm({
     }
   };
 
+  // The rank minimum (guide §3.5): fetched fresh when the form opens.
+  const minDiscountRule = useMinDiscountRule();
+  const pricingTab = tabs.findIndex((tab) => tab.name === t("pricing"));
+  const showMinDiscountError = (min: number | null, serverMessage?: string) => {
+    form.setError("discount", {
+      type: "min",
+      message: min !== null ? t("min_discount_error").replaceAll("{min}", String(min)) : serverMessage || t("min_discount_error_generic"),
+    });
+    if (pricingTab >= 0) setActiveTab(pricingTab);
+  };
+
   const onSubmit = async (data: FormData) => {
+    // Rank minimum (guide §3.7): the server checks a product only when its
+    // price, discount or discount type changes — restocking alone is fine —
+    // so the client does the same. FLAT is never checked.
+    {
+      const p = prevData?.pricing || {};
+      const touched =
+        (data.discount ?? 0) !== (p.discount ?? 0) ||
+        (data.discountType ?? "") !== (p.discountType ?? "") ||
+        (!prevData?.variations?.length && Number(data.price ?? 0) !== Number(p.price ?? 0));
+      if (touched && isBelowMinDiscount(minDiscountRule, data.discountType, data.discount ?? 0)) {
+        showMinDiscountError(minDiscountFor(minDiscountRule, data.discountType));
+        return;
+      }
+    }
     const toastId = toast.loading("Updating product...");
     setIsSubmitting(true);
 
@@ -490,6 +517,21 @@ export function EditProductForm({
           closeModal();
           return;
         }
+
+        // The price is saved separately, so the rest is already saved here.
+        // Its failure used to be ignored and reported as success; the rank
+        // minimum makes it a real case (guide §3.7: inventory/pricing is
+        // checked too).
+        router.refresh();
+        const pricingKey = (pricingResult.data as { errorKey?: string } | undefined)?.errorKey;
+        if (pricingKey === MIN_DISCOUNT_ERRORS.single) {
+          toast.dismiss(toastId);
+          showMinDiscountError(null, pricingResult.message);
+        } else {
+          toast.error(pricingResult.message || t("price_update_failed"), { id: toastId });
+        }
+        setIsSubmitting(false);
+        return;
       }
 
       toast.success("Product updated successfully!", { id: toastId });
@@ -500,6 +542,15 @@ export function EditProductForm({
       return;
     }
 
+    const errorKey = (result.data as { errorKey?: string } | undefined)?.errorKey;
+    if (errorKey === MIN_DISCOUNT_ERRORS.single) {
+      // The switch was turned on after the form opened: the server's message
+      // carries the minimum ("at least 25%").
+      toast.dismiss(toastId);
+      showMinDiscountError(null, result.message);
+      setIsSubmitting(false);
+      return;
+    }
     toast.error(result.message || "Product update failed", { id: toastId });
     setIsSubmitting(false);
   };
@@ -860,6 +911,7 @@ export function EditProductForm({
                     watchVariations={watchVariations}
                     watchTaxId={watchTaxId}
                     watchDiscountType={watchDiscountType}
+                    minDiscountRule={minDiscountRule}
                     categoryKind={categoryKind}
                     onApplyKind={() => categoryKind && applyKind(form, categoryKind, taxesData)}
                   />

@@ -1,5 +1,8 @@
 export const dynamic = "force-dynamic";
 
+import AgreementGate from "@/src/components/Agreement/AgreementGate";
+import PendingTermsBanner from "@/src/components/Agreement/PendingTermsBanner";
+import StoreLockNotice from "@/src/components/Agreement/StoreLockNotice";
 import NotificationToast from "@/src/components/NotificationToast/NotificationToast";
 import TranslationReviewDialog from "@/src/components/TranslationReviewDialog/TranslationReviewDialog";
 import DesktopSidebar from "@/src/components/vendorDashboardSidebar/DesktopSidebar";
@@ -25,8 +28,18 @@ export default async function VendorLayout({
   // twice. `DesktopSidebar` now lays itself out for both widths.
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-gray-50">
-      <DesktopSidebar vendorData={vendorData}>{children}</DesktopSidebar>
+      <DesktopSidebar vendorData={vendorData}>
+        {vendorData?.hasPendingRankAgreement && (
+          <PendingTermsBanner
+            pending={vendorData.pendingAgreement}
+            current={vendorData.agreedTerms}
+            minEnabled={vendorData.isMinProductDiscountEnabled === true}
+          />
+        )}
+        <AgreementGate onboardingStep={vendorData?.onboardingStep}>{children}</AgreementGate>
+      </DesktopSidebar>
       <NotificationToast />
+      <StoreLockNotice />
       <TranslationReviewDialog />
     </div>
   );

@@ -42,14 +42,14 @@ export default function StepperFlow() {
     },
     {
       id: 5,
-      title: t("agreement"),
-      subtitle: t("vendor_agreement"),
+      title: t("onb_pending_admin_approval"),
+      subtitle: t("stp_review_sub"),
       icon: <PenBoxIcon className="w-5 h-5" />,
     },
     {
       id: 6,
-      title: t("agreement_sign"),
-      subtitle: t("agreement_details"),
+      title: t("onb_pending_agreement_signature"),
+      subtitle: t("stp_sign_sub"),
       icon: <FormInputIcon className="w-5 h-5" />,
     },
     {

@@ -1,16 +1,6 @@
-import Re_SignAgreement from '@/src/components/Profile/Re-SignAgreement';
-import { getCurrentAgreementVersion } from '@/src/services/becomeVendor/become-vendor';
-import { getDecodedToken } from '@/src/utils/getDecodedToken';
+import { redirect } from "next/navigation";
 
-const Re_SignAgreementPage = async () => {
-    const { data } = await getCurrentAgreementVersion();
-    const decoded = await getDecodedToken();
-
-    return (
-        <div>
-            <Re_SignAgreement agreement={data} vendorId={decoded?.userId as string} />
-        </div>
-    );
-};
-
-export default Re_SignAgreementPage;
+/** Kept for old links: signing lives on `/vendor/agreement` now. */
+export default function ReSignAgreementPage() {
+  redirect("/vendor/agreement");
+}

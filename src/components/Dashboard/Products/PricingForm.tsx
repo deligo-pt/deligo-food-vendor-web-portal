@@ -22,6 +22,7 @@ import PriceInput from "@/src/components/PriceInput/PriceInput";
 import { useWatch } from "react-hook-form";
 import { CupSoda, UtensilsCrossed } from "lucide-react";
 import { KIND_SETTINGS, type TProductKind } from "@/src/utils/productKind";
+import { minDiscountFor, type TMinDiscountRule } from "@/src/utils/minDiscount";
 
 interface IProps {
     form: any;
@@ -37,6 +38,13 @@ interface IProps {
     categoryKind?: TProductKind | null;
     /** Put VAT and SDR back to the category's settings. */
     onApplyKind?: () => void;
+    /**
+     * The rank's minimum discount (`TMinDiscountRule`); a hint is shown under
+     * the discount for a PERCENTAGE discount while the platform switch is on.
+     */
+    minDiscountRule?: TMinDiscountRule;
+    /** New product: an empty discount becomes the minimum on the server. */
+    emptyDiscountIsMinimum?: boolean;
 }
 
 const PricingForm = ({
@@ -50,8 +58,12 @@ const PricingForm = ({
     showVatInfo = false,
     categoryKind = null,
     onApplyKind,
+    minDiscountRule,
+    emptyDiscountIsMinimum = false,
 }: IProps) => {
     const { t } = useTranslation();
+    // Never for FLAT, only while the platform switch is on (guide §3.5).
+    const minDiscount = minDiscountFor(minDiscountRule, watchDiscountType);
     const sdrOn = useWatch({ control: form.control, name: "sdrApplicable" }) === true;
     const inputPrice = watchPrice || 0;
 
@@ -218,6 +230,11 @@ const PricingForm = ({
                                 />
                             </FormControl>
                             <FormMessage />
+                            {minDiscount !== null && (
+                                <p className="text-xs text-gray-500">
+                                    {(emptyDiscountIsMinimum ? t("min_discount_hint_new") : t("min_discount_hint")).replaceAll("{min}", String(minDiscount))}
+                                </p>
+                            )}
                         </FormItem>
                     )}
                 />

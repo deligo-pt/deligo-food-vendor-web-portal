@@ -57,6 +57,7 @@ import {
   CheckCircle2,
   Eye,
   Languages,
+  BadgePercent,
   Lightbulb,
   LoaderCircle,
   SlidersHorizontal,
@@ -88,6 +89,8 @@ import SheetPreview from "./SheetPreview";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { TSheetMissing, TSheetTranslateOptions, TSheetTranslation } from "@/src/utils/sheetTranslate";
 import type { TranslationErrorCode } from "@/src/types/translation.type";
+import { useMinDiscountRule } from "@/src/hooks/use-min-discount";
+import { minDiscountFor } from "@/src/utils/minDiscount";
 
 /**
  * One of the vendor's categories. Switched-off ones come too (a Categories
@@ -221,6 +224,10 @@ export default function SheetEditor({
     return [...activeCategories, ...extra];
   }, [fileCats, activeCategories, categories, t]);
 
+  // Rank minimum for PERCENTAGE discounts (guide §3.5), read fresh.
+  const minDiscountRule = useMinDiscountRule();
+  const minPercentDiscount = minDiscountFor(minDiscountRule, "PERCENTAGE");
+
   const ctx = useMemo(
     () => ({
       // A product may use one of the vendor's active categories or one from
@@ -231,8 +238,9 @@ export default function SheetEditor({
       ]),
       taxRates: new Set(taxRates),
       isRestaurant,
+      minPercentDiscount,
     }),
-    [activeCategories, fileCats, taxRates, isRestaurant],
+    [activeCategories, fileCats, taxRates, isRestaurant, minPercentDiscount],
   );
 
   const filled = useMemo(() => products.filter((p) => !isBlankProduct(p)), [products]);
@@ -758,6 +766,13 @@ export default function SheetEditor({
         <Lightbulb className="mt-px h-3.5 w-3.5 shrink-0 text-[#DC3173]" aria-hidden />
         {t("sheet_paste_hint")}
       </p>
+
+      {minPercentDiscount !== null && (
+        <p className="mb-3 flex items-start gap-2 rounded-lg bg-[#DC3173]/5 px-3 py-2 text-xs text-gray-700">
+          <BadgePercent className="mt-px h-3.5 w-3.5 shrink-0 text-[#DC3173]" aria-hidden />
+          {t("sheet_min_discount_hint").replaceAll("{min}", String(minPercentDiscount))}
+        </p>
+      )}
 
       {/* Grid: scrolls sideways inside the card on a narrow screen. */}
       <div ref={gridRef} className="overflow-x-auto rounded-lg border border-gray-200">

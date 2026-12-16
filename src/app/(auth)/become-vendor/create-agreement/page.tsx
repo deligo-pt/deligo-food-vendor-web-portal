@@ -1,23 +1,9 @@
-import CreateVendorAgreement from '@/src/components/BecomeVendor/CreateVendorAgreement';
-import { getVendorDetails } from '@/src/services/dashboard/profile/profile.service';
-import { getDecodedToken } from '@/src/utils/getDecodedToken';
-import { redirect } from 'next/navigation';
-import React from 'react';
+import { redirect } from "next/navigation";
 
-const VendorAgreementCreatePage = async () => {
-    const decoded = await getDecodedToken();
-
-    if (!decoded) {
-        redirect("/login");
-    }
-
-    const result = await getVendorDetails(decoded?.userId);
-
-    return (
-        <div>
-            <CreateVendorAgreement vendor={result?.data} />
-        </div>
-    );
-};
-
-export default VendorAgreementCreatePage;
+/**
+ * Old sign-up step. Vendors now sign after approval, on `/vendor/agreement`
+ * (the server answers AGREEMENT_AVAILABLE_AFTER_APPROVAL before that).
+ */
+export default function OldAgreementStepPage() {
+  redirect("/become-vendor/registration-status");
+}

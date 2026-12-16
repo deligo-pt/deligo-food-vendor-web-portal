@@ -47,6 +47,8 @@ import { useStore } from "@/src/store/store";
 import { translateObject } from "@/src/utils/translation/translationObject";
 import { useRouter } from "next/navigation";
 import { applyKind, useCategoryKind } from "./useCategoryKind";
+import { useMinDiscountRule } from "@/src/hooks/use-min-discount";
+import { isBelowMinDiscount, minDiscountFor } from "@/src/utils/minDiscount";
 
 type FormData = z.infer<typeof productValidation>;
 
@@ -243,7 +245,20 @@ export function ProductForm({
   // Food / Drinks from the main category fills VAT and SDR (29 Nov 2026).
   const categoryKind = useCategoryKind(form, productCategories, taxesByRate);
 
+  // The rank minimum (guide §3.5): fetched fresh when the form opens.
+  const minDiscountRule = useMinDiscountRule();
+  const minDiscount = minDiscountFor(minDiscountRule, watchDiscountType);
+
   const onSubmit = async (data: FormData) => {
+    // Rank minimum, before translating: a PERCENTAGE discount below it is
+    // refused by the server. Empty is fine on a new product (it becomes the
+    // minimum). FLAT is never checked.
+    if (isBelowMinDiscount(minDiscountRule, data.discountType, data.discount, { emptyIsMinimum: true })) {
+      const min = minDiscountFor(minDiscountRule, data.discountType);
+      form.setError("discount", { type: "min", message: t("min_discount_error").replaceAll("{min}", String(min)) });
+      setActiveTab(tabs.findIndex((tab) => tab.name === t("pricing")));
+      return;
+    }
     const toastId = toast.loading(t("translating_and_creating_product"));
     // if (!selectedSectionId) {
     //   toast.error("Please select a menu", { id: toastId });
@@ -289,8 +304,12 @@ export function ProductForm({
           // sets it), so no price is sent.
           ...(!hasOptions && { price: data.price ?? undefined }),
           discountType: data.discountType as "PERCENTAGE" | "FLAT",
-          // An emptied discount box is no discount.
-          discount: data.discount ?? 0,
+          // An emptied discount box is no discount, except while the rank
+          // minimum applies: then it is left out and the server puts in the
+          // minimum (an explicit 0 would be refused).
+          ...(data.discount === undefined || data.discount === null
+            ? minDiscount === null ? { discount: 0 } : {}
+            : { discount: data.discount }),
           taxId: data.taxId,
           // "€", as every existing product has it: the cards print the stored
           // text as-is, so "EUR" would show as "4,00 EUR" (D4, 19 Nov 2026).
@@ -536,6 +555,8 @@ export function ProductForm({
                     watchVariations={watchVariations}
                     watchTaxId={watchTaxId}
                     watchDiscountType={watchDiscountType}
+                    minDiscountRule={minDiscountRule}
+                    emptyDiscountIsMinimum
                     showVatInfo
                     categoryKind={categoryKind}
                     onApplyKind={() => categoryKind && applyKind(form, categoryKind, taxesByRate)}
