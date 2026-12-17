@@ -33,8 +33,8 @@ interface IProps {
 
 /**
  * The vendor's own POS rental / installment charges, read-only
- * (guide §3.8). Main vendors only: branches are never charged, so the menu
- * hides this page and the proxy sends them away.
+ * (guide §3.8). Main vendors and, since the backend change of 17 Dec 2026,
+ * branches (they choose a POS device when signing too).
  */
 export default function PosCharges({ charges, meta, loadError, isFiltered, plan }: IProps) {
   const { t, lang } = useTranslation();
@@ -60,13 +60,17 @@ export default function PosCharges({ charges, meta, loadError, isFiltered, plan 
   );
 
   const hasPos = plan?.posPaymentDecision === "YES";
+  const isLegacyPlan = hasPos && plan?.posPaymentOption === "THREE_INSTALLMENTS";
   const planNote = !plan
     ? null
     : !hasPos
       ? t("pos_plan_none_note")
       : plan.posPaymentOption === "MONTHLY_RENTAL"
         ? t("pos_plan_rental_note")
-        : t("pos_plan_installments_note");
+        : plan.posPaymentOption === "TEN_INSTALLMENTS"
+          ? t("pos_plan_installments_note")
+          : // Legacy THREE_INSTALLMENTS: the guide describes no billing for it.
+            t("pos_plan_legacy_note");
 
   const th = "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[#DC3173]";
 
@@ -147,7 +151,8 @@ export default function PosCharges({ charges, meta, loadError, isFiltered, plan 
             <p className="font-medium text-gray-900">
               {isFiltered ? t("pos_no_charges_filtered") : t("pos_no_charges_title")}
             </p>
-            {!isFiltered && (
+            {/* The old plan's note is already in the plan card above. */}
+            {!isFiltered && !isLegacyPlan && (
               <p className="max-w-md text-sm text-gray-500">
                 {hasPos ? t("pos_no_charges_yet") : t("pos_no_charges_no_pos")}
               </p>

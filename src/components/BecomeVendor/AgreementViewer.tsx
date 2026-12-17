@@ -31,15 +31,16 @@ import { errorKeyOf } from "@/src/utils/apiError";
 interface AgreementViewerProps {
     agreement: IAgreement;
     /**
-     * Main vendor that has not decided on a POS device yet
-     * (`hasPosPaymentDecision: false`). Never a branch, never a re-sign:
-     * the server refuses POS fields there (guide §3.5–3.6).
+     * A vendor or branch that has not decided on a POS device yet
+     * (`hasPosPaymentDecision: false`). Branches get the choice since the
+     * backend change of 17 Dec 2026 (the guide of 15 Dec still says never).
+     * Never on a re-sign: the flag is true once decided.
      */
     askPosChoice: boolean;
 }
 
 type SignatureMethod = "DRAWN" | "UPLOADED";
-/** The three answers a first-time main vendor must pick from. */
+/** The three answers a first-time vendor or branch must pick from. */
 type PosChoice = TPosPaymentChoice | "NO";
 
 const POS_CHOICES: { value: PosChoice; titleKey: string; bodyKey: string; icon: typeof Repeat }[] = [
@@ -188,7 +189,7 @@ export default function AgreementViewer({ agreement, askPosChoice }: AgreementVi
         const payload: TSignAgreementPayload = {
             partySignatureMethod,
             partySignature,
-            // POS fields only on a main vendor's first signing.
+            // POS fields only on the first signing (vendor or branch).
             ...(askPosChoice && posChoice === "NO" && { posPaymentDecision: "NO" as const }),
             ...(askPosChoice && posChoice && posChoice !== "NO" && {
                 posPaymentDecision: "YES" as const,
@@ -292,7 +293,7 @@ export default function AgreementViewer({ agreement, askPosChoice }: AgreementVi
                     ) : (
                         <div className="bg-white p-6 border-t border-slate-200 space-y-6">
 
-                            {/* POS device: once, on a main vendor's first signing */}
+                            {/* POS device: once, on the first signing */}
                             {askPosChoice && (
                                 <div className="space-y-3">
                                     <div>

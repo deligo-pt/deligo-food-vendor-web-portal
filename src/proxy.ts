@@ -141,12 +141,8 @@ export async function proxy(req: NextRequest) {
 
   // Referral stats are VENDOR only (the API answers 403 to SUB_VENDOR), and
   // the menu hides the link for branches; this closes the URL too.
-  // POS charges: branches are never charged (guide §3.8), so the page is
-  // VENDOR only, like referrals.
-  if (
-    (pathname.startsWith("/vendor/referrals") || pathname.startsWith("/vendor/pos-charges")) &&
-    role === USER_ROLE.SUB_VENDOR
-  ) {
+  // (POS charges are open to branches since they choose a POS device too.)
+  if (pathname.startsWith("/vendor/referrals") && role === USER_ROLE.SUB_VENDOR) {
     return createResponse(new URL("/vendor/dashboard", req.url));
   }
 

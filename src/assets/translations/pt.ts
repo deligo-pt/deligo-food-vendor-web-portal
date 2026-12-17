@@ -3279,4 +3279,5 @@ export const pt = {
   pos_waived_on: "Perdoado em {date}",
   pending_terms_min_up_off: "O seu desconto mínimo de produto sobe para {min}%. Os seus produtos não são alterados agora; aplica-se quando a DeliGo ativar o mínimo.",
   vr_min_discount_explain_off: "Quando a DeliGo ativar o mínimo, os descontos percentuais dos seus produtos têm de ser de pelo menos {n}%. Descontos fixos em € não têm mínimo.",
+  pos_plan_legacy_note: "Este é um plano de POS antigo. Contacte a DeliGo para saber mais sobre os pagamentos.",
 };

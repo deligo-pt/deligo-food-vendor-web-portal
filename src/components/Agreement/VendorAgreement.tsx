@@ -57,12 +57,10 @@ export default function VendorAgreement({ agreement, vendor }: IProps) {
       ) : (
         <>
           <RankTermsCard terms={agreement.rankTerms} current={vendor?.agreedTerms} minEnabled={vendor?.isMinProductDiscountEnabled === true} />
-          {/* POS choice only for a main vendor that has not decided yet;
-              a branch and a re-sign never get it. */}
-          <AgreementViewer
-            agreement={agreement}
-            askPosChoice={vendor?.role !== "SUB_VENDOR" && agreement.hasPosPaymentDecision === false}
-          />
+          {/* POS choice whenever the server says no decision was made yet —
+              main vendors and, since 17 Dec 2026, branches too. A re-sign
+              never gets it (the flag is true once decided). */}
+          <AgreementViewer agreement={agreement} askPosChoice={agreement.hasPosPaymentDecision === false} />
         </>
       )}
     </div>

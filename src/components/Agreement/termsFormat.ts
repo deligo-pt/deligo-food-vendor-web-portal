@@ -17,9 +17,13 @@ export function termsDiffer(a?: TRankTerms | null, b?: TRankTerms | null) {
   );
 }
 
-/** The vendor's POS plan, frozen at signing (branches never have one). */
+/**
+ * The vendor's or branch's POS plan, frozen at signing. Branches choose too
+ * since 17 Dec 2026; a branch with no decision on record signed before that
+ * and has no POS device.
+ */
 export function posPlanLabel(vendor: Pick<TVendor, "role" | "posPaymentDecision" | "posPaymentOption">, t: (key: string) => string) {
-  if (vendor.role === "SUB_VENDOR") return t("pos_opt_no");
+  if (vendor.role === "SUB_VENDOR" && !vendor.posPaymentDecision) return t("pos_opt_no");
   if (vendor.posPaymentDecision === "YES") {
     switch (vendor.posPaymentOption) {
       case "MONTHLY_RENTAL": return t("pos_opt_monthly_rental");

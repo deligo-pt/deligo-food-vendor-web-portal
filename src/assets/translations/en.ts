@@ -3219,4 +3219,5 @@ export const en = {
   pos_waived_on: "Waived on {date}",
   pending_terms_min_up_off: "Your minimum product discount goes up to {min}%. Your products are not changed now; it applies once DeliGo switches the minimum on.",
   vr_min_discount_explain_off: "When DeliGo switches the minimum on, percentage discounts on your products must be at least {n}%. Fixed € discounts have no minimum.",
+  pos_plan_legacy_note: "This is an older POS plan. Contact DeliGo for details about its payments.",
 };

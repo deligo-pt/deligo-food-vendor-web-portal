@@ -41,8 +41,12 @@ export const BranchDetails = ({ branch }: IProps) => {
         branch?.businessDetails?.businessName ||
         "No Name Provided";
 
+    // Header title: the branch's own name (e.g. "Tasca do Bairro Panchagarh"),
+    // not the main business name it shares with its parent.
     const businessName =
-        branch?.businessDetails?.businessName || "No Business Name";
+        branch?.businessDetails?.branchName ||
+        branch?.businessDetails?.businessName ||
+        "No Business Name";
 
     return (
         <div>
