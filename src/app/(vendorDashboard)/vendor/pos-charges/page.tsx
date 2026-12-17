@@ -15,7 +15,7 @@ type IProps = {
   searchParams?: Promise<Record<string, string | undefined>>;
 };
 
-/** Main vendors only: the proxy sends a branch (never charged) to the dashboard. */
+/** Vendors and, since 17 Dec 2026, branches (they choose a POS device too). */
 export default async function PosChargesPage({ searchParams }: IProps) {
   const q = (await searchParams) || {};
   const status = STATUSES.find((s) => s === q.status);

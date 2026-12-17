@@ -113,8 +113,8 @@ export const getNavItems = (
         { name: t("earnings_summary"), path: "/vendor/earnings" },
         { name: t("payouts"), path: "/vendor/payouts" },
         { name: t("transaction_history"), path: "/vendor/transactions" },
-        // POS rental / installment charges: branches are never charged.
-        ...(isBranch ? [] : [{ name: t("pos_charges"), path: "/vendor/pos-charges" }]),
+        // POS rental / installment charges: vendors and (since 17 Dec 2026) branches.
+        { name: t("pos_charges"), path: "/vendor/pos-charges" },
       ],
     },
     {
