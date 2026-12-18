@@ -2916,6 +2916,13 @@ export const en = {
   addon_sort_az_help_edit: "Sorts the list here, and the saved order with it. Or use the arrows to arrange them.",
   // Unique group name, option order on edit (backend 5 Dec 2026).
   addon_group_name_taken: "You already have a group with this name. Use a different one.",
+  addon_error_too_long: "Use 50 characters or fewer",
+  addon_error_title_required: "Title is required",
+  addon_error_option_name_required: "Option name is required",
+  addon_error_min_over_max: "Minimum selection can't be greater than maximum selection",
+  addon_error_max_over_options: "Maximum selection can't be greater than the number of options",
+  addon_error_no_options: "Add at least one option to the group",
+  addon_error_tax_required: "Select a tax",
   addon_order_save_failed: "Saved, but the new order of the options couldn't be saved. Try again.",
   addon_title_taken: "You already have a group with this title. Use a different one.",
   addon_clone: "Clone",

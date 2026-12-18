@@ -46,6 +46,7 @@ import {
   commonPrice,
   commonSdr,
   commonTax,
+  firstGroupError,
   kindOfOptions,
   sortByName,
   presentText,
@@ -56,7 +57,7 @@ import {
 } from "@/src/utils/addonGroup";
 import { KIND_SETTINGS, kindOfRate, taxIdForRate, type TProductKind } from "@/src/utils/productKind";
 import PriceInput from "@/src/components/PriceInput/PriceInput";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { FieldErrors, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import z from "zod";
 import { useStore } from "@/src/store/store";
@@ -122,7 +123,7 @@ export default function CreateOrEditAddOnsGroup({
       currentLang: lang
     },
   });
-  const { formState: { isSubmitting } } = form;
+  const { formState: { isSubmitting, isSubmitted, errors } } = form;
 
   // What the saved options share, so Edit opens with the group price, the
   // kind and the "new option" box already filled. The parent remounts this
@@ -230,6 +231,8 @@ export default function CreateOrEditAddOnsGroup({
       tax: editTax,
     });
     setEditingIndex(null);
+    // Clears the option's error once it is fixed.
+    if (isSubmitted) void form.trigger("options");
   };
 
   const addOption = () => {
@@ -432,6 +435,30 @@ export default function CreateOrEditAddOnsGroup({
     }
   };
 
+  /** Says which box is wrong and scrolls to it. */
+  const onInvalid = (invalid: FieldErrors<TAddonGroupForm>) => {
+    const first = firstGroupError(invalid as Record<string, unknown>);
+    if (!first) return;
+    const boxes = {
+      title: t("group_title"),
+      name: t("addon_group_name"),
+      min: t("min_select"),
+      max: t("max_select"),
+      options: "",
+    };
+    const option = first.option === undefined ? undefined : form.getValues(`options.${first.option}`);
+    const optionName = option?.name?.[lang] || option?.name?.en || option?.name?.pt || "";
+    const where = first.option === undefined ? boxes[first.field] : `#${first.option + 1} ${optionName}`.trim();
+    toast.error(where ? `${where}: ${t(first.message)}` : t(first.message));
+    // After the render that shows the message.
+    setTimeout(() => {
+      document
+        .getElementById("creatAddOnsForm")
+        ?.querySelector('[data-slot="form-message"], [data-form-error]')
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 50);
+  };
+
   return (
     <Sheet
       open={open}
@@ -457,7 +484,7 @@ export default function CreateOrEditAddOnsGroup({
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(handleAddOrEditGroup)}
+            onSubmit={form.handleSubmit(handleAddOrEditGroup, onInvalid)}
             className="space-y-4 mt-4"
             id="creatAddOnsForm"
           >
@@ -646,13 +673,20 @@ export default function CreateOrEditAddOnsGroup({
                 <div className="space-y-2 mb-1">
                   {optionsFields?.map((option, index) => {
                     const taxRate = taxes.find((tax) => tax._id === option.tax)?.taxRate;
+                    const optionError = firstGroupError({ options: [errors.options?.[index]] })?.message;
                     return (
                       <div
                         // The field array's own id: names repeat across
                         // languages and can be empty in one of them.
                         key={option.id}
-                        className="space-y-2 rounded-lg border border-[#DC3173]/20 bg-[#DC3173]/5 px-3 py-2"
+                        className={cn(
+                          "space-y-2 rounded-lg border bg-[#DC3173]/5 px-3 py-2",
+                          optionError ? "border-destructive" : "border-[#DC3173]/20",
+                        )}
                       >
+                        {optionError && (
+                          <p role="alert" data-form-error className="text-sm text-destructive">{t(optionError)}</p>
+                        )}
                         {editingIndex === index ? (
                           <div className="space-y-3 py-1">
                             <div className="space-y-1">
