@@ -1,10 +1,28 @@
 import { validateLocalizedField } from "@/src/consts/validation.const";
 import z from "zod";
 
+const MAX_TEXT = 50;
+
 const localizedTextSchema = z.object({
-  en: z.string().max(50, "Cannot exceed 50 characters").optional(),
-  pt: z.string().max(50, "Cannot exceed 50 characters").optional()
+  en: z.string().optional(),
+  pt: z.string().optional(),
 });
+
+/**
+ * Length limit for the language on screen only. The other one is filled by the
+ * translator and has no box to fix it in, so an error there would block saving
+ * with nothing highlighted (18 Dec 2026).
+ */
+const checkLength = (
+  value: { en?: string; pt?: string } | undefined,
+  lang: "en" | "pt",
+  ctx: z.RefinementCtx,
+  path: (string | number)[],
+) => {
+  if ((value?.[lang]?.trim().length ?? 0) > MAX_TEXT) {
+    ctx.addIssue({ code: "custom", path: [...path, lang], message: "addon_error_too_long" });
+  }
+};
 
 // Whole containers, at least one — the backend rejects 0 and 1.5.
 const addonSdrSchema = z.object({
@@ -35,6 +53,7 @@ export const createAddonOptionValidationSchema = z.object({
       ["name"],
       "Name is required"
     );
+    checkLength(data.name, data.currentLang, ctx, ["name"]);
   });
 
 export const createAddonGroupValidationSchema = z.object({
@@ -58,7 +77,7 @@ export const createAddonGroupValidationSchema = z.object({
         price: z
           .number("Price must be a number")
           .min(0, "Price cannot be negative"),
-        tax: z.string().min(1, "Tax selection is required"),
+        tax: z.string().min(1, "addon_error_tax_required"),
         // The option's id on the server. `PATCH /add-ons/:id` updates the
         // option with this sku and adds any option without one, so an
         // edited option must keep it or it is saved a second time.
@@ -66,7 +85,7 @@ export const createAddonGroupValidationSchema = z.object({
         sdr: addonSdrSchema,
       })
     )
-    .min(1, "At least one option must be provided in the group"),
+    .min(1, "addon_error_no_options"),
   optionName: z.string().optional(),
   optionPrice: z.number().min(0).optional(),
   optionTax: z.string().optional(),
@@ -79,8 +98,10 @@ export const createAddonGroupValidationSchema = z.object({
       data.currentLang,
       ctx,
       ["title"],
-      "Title is required"
+      "addon_error_title_required"
     );
+    checkLength(data.title, data.currentLang, ctx, ["title"]);
+    checkLength(data.name, data.currentLang, ctx, ["name"]);
 
     data.options.forEach((option, index) => {
       validateLocalizedField(
@@ -88,20 +109,21 @@ export const createAddonGroupValidationSchema = z.object({
         data.currentLang,
         ctx,
         ["options", index, "name"],
-        "Option name is required"
+        "addon_error_option_name_required"
       );
+      checkLength(option.name, data.currentLang, ctx, ["options", index, "name"]);
     });
   })
   .refine((data) => data.minSelectable <= data.maxSelectable, {
-    message: "Minimum selection cannot be greater than maximum selection",
+    message: "addon_error_min_over_max",
     path: ["minSelectable"],
   })
   .refine((data) => data.maxSelectable <= data.options.length, {
-    message: "Max selection cannot exceed the number of available options",
+    message: "addon_error_max_over_options",
     path: ["maxSelectable"],
   })
   .refine((data) => data.options.length >= 1, {
-    message: "At least one option must be provided in the group",
+    message: "addon_error_no_options",
     path: ["optionTax"],
   });
 
