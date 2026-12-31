@@ -1,11 +1,16 @@
-import { TPayout } from "@/src/types/payout.type";
+import { TPayout, TPayoutOrder } from "@/src/types/payout.type";
 import { formatPrice } from "@/src/utils/formatPrice";
 import { removeUnderscore } from "@/src/utils/formatter";
+import {
+  hasDeposit,
+  hasFreeDeliveryShare,
+  payoutOrderTexts,
+} from "@/src/utils/payoutOrders";
 import { format } from "date-fns";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
-export const generatePaymentPDF = (payout: TPayout) => {
+export const generatePaymentPDF = (payout: TPayout, orders: TPayoutOrder[]) => {
   const doc = new jsPDF("p", "mm", "a4");
 
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -183,13 +188,65 @@ export const generatePaymentPDF = (payout: TPayout) => {
     { align: "right" },
   );
 
+  // The orders in this payout, and how each one came to its net amount
+  let noteY = 240;
+  if (orders.length > 0) {
+    const withDeposit = hasDeposit(orders);
+    const withShare = hasFreeDeliveryShare(orders);
+
+    y += 12;
+    doc.text("Pedidos incluídos", marginX, y);
+
+    autoTable(doc, {
+      startY: y + 4,
+      head: [
+        [
+          "Pedido",
+          "Data",
+          "Ganhos brutos",
+          "Dedução DeliGo",
+          ...(withDeposit ? ["Depósito SDR"] : []),
+          ...(withShare ? ["Entrega gratuita"] : []),
+          "Valor líquido",
+        ],
+      ],
+      body: orders.map((order) => {
+        const text = payoutOrderTexts(order);
+        return [
+          order.orderId,
+          order.orderCreatedAt
+            ? format(new Date(order.orderCreatedAt), "dd/MM/yyyy")
+            : "-",
+          text.gross,
+          text.deduction,
+          ...(withDeposit ? [text.deposit] : []),
+          ...(withShare ? [text.share] : []),
+          text.net,
+        ];
+      }),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: {
+        fillColor: [220, 49, 115],
+        textColor: [255, 255, 255],
+        fontStyle: "bold",
+      },
+      alternateRowStyles: { fillColor: [245, 245, 245] },
+      margin: { left: marginX, right: marginX, bottom: 22 },
+    });
+
+    const tableEnd = (doc as jsPDF & { lastAutoTable: { finalY: number } })
+      .lastAutoTable.finalY;
+    // The table's bottom margin always leaves room for the note.
+    noteY = Math.max(noteY, tableEnd + 7);
+  }
+
   // Auto Generated note
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.text(
     "Este é um extrato de pagamento automatizado para fornecedores de alimentos da DeliGo.",
     pageWidth / 2,
-    240,
+    noteY,
     {
       align: "center",
     },

@@ -22,6 +22,7 @@ import {
 } from "@/src/components/MobileRowCard/MobileRowCard";
 import { TPayout } from "@/src/types/payout.type";
 import { formatPrice } from "@/src/utils/formatPrice";
+import { getPayoutOrdersReq } from "@/src/services/dashboard/payout/payout.service";
 import { generatePaymentPDF } from "@/src/utils/pdf/generatePaymentPDF";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
@@ -45,9 +46,13 @@ interface IProps {
 export default function PayoutTable({ payouts, t }: IProps) {
   const router = useRouter();
 
-  const handleDownloadInvoice = (p: TPayout) => {
+  const handleDownloadInvoice = async (p: TPayout) => {
     if (p.status === "PAID") {
-      generatePaymentPDF(p)
+      const orders = await getPayoutOrdersReq({
+        payoutId: p.payoutId,
+        includedOrders: p.includedOrders,
+      });
+      generatePaymentPDF(p, orders)
     } else {
       toast.error(`Your payment status is ${p.status}. You cannot able to download the invoice.`)
     }

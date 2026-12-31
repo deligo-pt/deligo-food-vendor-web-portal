@@ -1,3 +1,16 @@
+/** One order inside a payout. */
+export type TPayoutOrder = {
+  orderId: string;
+  orderCreatedAt?: string;
+  grossEarnings?: number;
+  platformDeduction?: number;
+  taxAmount?: number;
+  sdrReimbursement?: number;
+  netPayout?: number;
+  /** Added by `getPayoutOrdersReq`, not sent with the payout; null = unknown. */
+  freeDeliveryShare?: number | null;
+};
+
 export type TPayout = {
   _id: string;
   payoutId: string;
@@ -33,6 +46,8 @@ export type TPayout = {
   remarks: string;
 
   payoutProof: string;
+
+  includedOrders?: TPayoutOrder[];
 
   createdAt: string;
   updatedAt: string;
