@@ -177,7 +177,7 @@ export default function TopbarIcons({ vendor, place }: IProps) {
           onValueChange={(value: "en" | "pt") => handleLangChange(value)}
         >
           <SelectTrigger
-            className={`${compact ? "w-[58px] px-2" : "w-[70px]"} hover:border hover:border-[#DC3173]`}
+            className={`${compact ? "w-[58px] gap-1 px-2" : "w-[70px]"} hover:border hover:border-[#DC3173]`}
           >
             <SelectValue placeholder="Language" />
           </SelectTrigger>
