@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import PayoutOrders from "@/src/components/Dashboard/Payments/Payouts/PayoutOrders";
 import TitleHeader from "@/src/components/TitleHeader/TitleHeader";
 import { TPayout } from "@/src/types/payout.type";
 import { formatPrice } from "@/src/utils/formatPrice";
@@ -91,7 +92,7 @@ export default function PayoutDetails({ payout }: IProps) {
 
   const handleDownloadInvoice = (p: TPayout) => {
     if (p.status === "PAID") {
-      generatePaymentPDF(p)
+      generatePaymentPDF(p, p.includedOrders ?? [])
     } else {
       toast.error(`Your payment status is ${p.status}. You cannot able to download the invoice.`)
     }
@@ -239,6 +240,10 @@ export default function PayoutDetails({ payout }: IProps) {
             </div>
           </div>
         </div>
+      </motion.div>
+
+      <motion.div variants={itemVariants}>
+        <PayoutOrders orders={payout.includedOrders ?? []} />
       </motion.div>
 
       {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-6"> */}

@@ -17,6 +17,9 @@ export default function OrderPricingSummary({ order, t }: IProps) {
     (payoutSummary?.vendor?.vendorNetPayout || 0) +
     (payoutSummary?.deliGoCommission?.totalDeduction || 0);
   const sdrAmount = payoutSummary?.sdr?.amount || 0;
+  // What this vendor paid towards the customer's free delivery. For information:
+  // it is not part of the total above.
+  const freeDeliveryShare = payoutSummary?.deliverySubsidy?.vendorFunded || 0;
 
   const getPaymentStatusColor = (status: string) => {
     switch (status) {
@@ -97,6 +100,18 @@ export default function OrderPricingSummary({ order, t }: IProps) {
             {t("includes_all_taxes")}
           </p>
         </div>
+
+        {freeDeliveryShare > 0 && (
+          <div
+            data-testid="free-delivery-share"
+            className="flex justify-between gap-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-700"
+          >
+            <span>{t("free_delivery_your_share")}</span>
+            <span className="shrink-0 font-semibold text-gray-900">
+              {formatPrice(freeDeliveryShare)}&nbsp;€
+            </span>
+          </div>
+        )}
       </div>
     </motion.div>
   );

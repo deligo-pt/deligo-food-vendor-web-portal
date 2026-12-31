@@ -343,6 +343,8 @@ export type TOrderDetails = {
     rider: {
       riderNetEarnings: number;
     };
+    /** Free delivery orders only: who paid the delivery fee, VAT included. */
+    deliverySubsidy?: { platformFunded?: number; vendorFunded?: number };
     /** The order's container deposit (owed to the vendor); absent when none. */
     sdr?: {
       amount: number;
