@@ -16,11 +16,11 @@
  * `PREVIOUS_DEFAULT_PRODUCT_IMAGES`.
  *
  * Environment-specific by nature — this URL is on the **test** storage. Set
- * `NEXT_PUBLIC_DEFAULT_PRODUCT_IMAGE` in production to the URL that
+ * `DEFAULT_PRODUCT_IMAGE` in production to the URL that
  * re-uploading `public/dlgg.png` there returns.
  */
 export const DEFAULT_PRODUCT_IMAGE =
-  process.env.NEXT_PUBLIC_DEFAULT_PRODUCT_IMAGE ||
+  process.env.DEFAULT_PRODUCT_IMAGE ||
   "https://storage-test.deligo.pt/deligo-food-server/uploads/ro24m7fbek7-1790776008453-files-dlgg.webp";
 
 /**

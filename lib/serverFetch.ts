@@ -8,7 +8,7 @@ import { STORE_LOCK_COOKIE, STORE_LOCK_KEYS } from "@/src/consts/agreement.const
 import { CACHE_TAGS } from "@/src/consts/cache.const";
 
 const backendUrl =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api/v1";
+  process.env.API_BASE_URL || "http://localhost:5000/api/v1";
 
 /**
  * The one place that notices "store locked until the agreement is signed"
