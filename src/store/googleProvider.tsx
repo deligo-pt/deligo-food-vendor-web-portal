@@ -8,7 +8,7 @@ export function GoogleMapsProvider({
     children: React.ReactNode;
 }) {
     return (
-        <APIProvider apiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY!} >
+        <APIProvider apiKey={process.env.GOOGLE_MAPS_API_KEY!} >
             {children}
         </APIProvider>
     );

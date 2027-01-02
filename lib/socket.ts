@@ -4,7 +4,7 @@ let supportSocket: Socket | null = null;
 let topbarMessageIconSocket: Socket | null = null;
 
 const resolveSocketUrl = () => {
-  const explicitSocketUrl = process.env.NEXT_PUBLIC_SOCKET_URL?.trim();
+  const explicitSocketUrl = process.env.SOCKET_URL?.trim();
 
   if (
     explicitSocketUrl &&
@@ -14,7 +14,7 @@ const resolveSocketUrl = () => {
     return explicitSocketUrl.replace(/\/$/, "");
   }
 
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+  const apiBaseUrl = process.env.API_BASE_URL?.trim();
 
   if (apiBaseUrl) {
     try {
